@@ -25,7 +25,9 @@ import {
   OTHER_INCOME_ID,
   STORAGE_KEYS,
 } from "../lib/constants";
+import { occurrenceId } from "../lib/recurring";
 import { useLocalStorage } from "./useLocalStorage";
+import { useSyncStamps } from "./useSyncStamps";
 
 function uid(): string {
   return (
@@ -135,6 +137,32 @@ export function ExpenseProvider({ children }: { children: ReactNode }) {
     STORAGE_KEYS.settings,
     DEFAULT_SETTINGS
   );
+
+  const data = useMemo<BackupData>(
+    () => ({
+      expenses,
+      categories,
+      incomes,
+      incomeCategories,
+      budgets,
+      reports,
+      recurring,
+      assets,
+      settings,
+    }),
+    [
+      expenses,
+      categories,
+      incomes,
+      incomeCategories,
+      budgets,
+      reports,
+      recurring,
+      assets,
+      settings,
+    ]
+  );
+  useSyncStamps(data);
 
   const addExpense = useCallback(
     (data: Omit<Expense, "id" | "createdAt">) => {
@@ -356,7 +384,7 @@ export function ExpenseProvider({ children }: { children: ReactNode }) {
       if (dates.length === 0) return;
       const now = new Date().toISOString();
       const created = dates.map((date) => ({
-        id: uid(),
+        id: occurrenceId(rule, date),
         createdAt: now,
         amount: rule.amount,
         currency: rule.currency,
@@ -365,11 +393,13 @@ export function ExpenseProvider({ children }: { children: ReactNode }) {
         note: rule.note,
         recurringId: rule.id,
       }));
-      if (rule.kind === "income") {
-        setIncomes((prev) => [...created, ...prev]);
-      } else {
-        setExpenses((prev) => [...created, ...prev]);
-      }
+      // Ids are derived from rule and period, so a repeated pass adds nothing.
+      const addNew = (prev: Expense[]): Expense[] => {
+        const have = new Set(prev.map((e) => e.id));
+        return [...created.filter((e) => !have.has(e.id)), ...prev];
+      };
+      if (rule.kind === "income") setIncomes(addNew);
+      else setExpenses(addNew);
       // `dates` is oldest-first (see dueDates), so the last entry is the most
       // recent occurrence — advance the watermark to it in the same pass so a
       // dropped update can't leave an occurrence appliable twice.

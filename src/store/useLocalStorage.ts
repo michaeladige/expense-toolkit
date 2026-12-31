@@ -1,5 +1,12 @@
 import { useCallback, useEffect, useState } from "react";
 
+/** Values received from another tab rather than set in this one. */
+const fromOtherTab = new WeakSet<object>();
+
+export function cameFromOtherTab(value: object): boolean {
+  return fromOtherTab.has(value);
+}
+
 /**
  * State hook backed by localStorage. Reads the initial value once, writes on
  * change, and keeps multiple tabs in sync via the `storage` event.
@@ -29,7 +36,9 @@ export function useLocalStorage<T>(
     function onStorage(e: StorageEvent) {
       if (e.key === key && e.newValue != null) {
         try {
-          setValue(JSON.parse(e.newValue) as T);
+          const next = JSON.parse(e.newValue) as T;
+          if (typeof next === "object" && next !== null) fromOtherTab.add(next);
+          setValue(next);
         } catch {
           /* ignore malformed cross-tab writes */
         }

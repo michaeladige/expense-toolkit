@@ -1,7 +1,6 @@
-import type { Asset, RecurringRule } from "../types";
+import type { Asset } from "../types";
 import type { BackupData } from "./backup";
-import { fromISODate, getRange, toISODate } from "./dates";
-import { resolveSchedule } from "./recurring";
+import { fromISODate, toISODate } from "./dates";
 
 /** What to do with everything dated before the fresh start. */
 export type HistoryMode = "keep" | "clear";
@@ -25,25 +24,6 @@ function later(a: string | undefined, b: string): string {
   return a && a > b ? a : b;
 }
 
-/**
- * Stop a rule from ever materializing an occurrence dated before `start`.
- *
- * Moving `startDate` alone isn't enough: `dueDates` resumes from `lastApplied`
- * and scans a capped number of periods, so a watermark left far behind the new
- * start would exhaust the cap on skipped periods and stall the rule for good.
- * Dropping it makes the rule resume at `startDate`'s own period. It's kept when
- * it already reaches that period, or the period would fire twice.
- */
-function rebaseRule(rule: RecurringRule, start: string): RecurringRule {
-  const next = { ...rule, startDate: later(rule.startDate, start) };
-  if (rule.lastApplied) {
-    const { frequency } = resolveSchedule(rule);
-    const period = getRange(frequency, fromISODate(next.startDate)).start;
-    if (rule.lastApplied < toISODate(period)) delete next.lastApplied;
-  }
-  return next;
-}
-
 export interface FreshStartOptions {
   /** Local "YYYY-MM-DD" — the first day of the new beginning. */
   start: string;
@@ -64,7 +44,10 @@ export function applyFreshStart(
   const eve = dayBefore(start);
   const next: BackupData = {
     ...data,
-    recurring: data.recurring.map((r) => rebaseRule(r, start)),
+    recurring: data.recurring.map((r) => ({
+      ...r,
+      startDate: later(r.startDate, start),
+    })),
     assets: { asOf: start, items: assets },
     settings: {
       ...data.settings,

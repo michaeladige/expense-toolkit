@@ -64,11 +64,18 @@ Deleting a category doesn't cascade-delete its entries — it reassigns their `c
 - *No-spend days count as tracked for averages*: `priorMonthAverageInBase` (spending grade + month forecast) and the forecast's week baseline include periods whose only activity is a no-spend mark, as a 0.
 - The sheet's z-index sits above `.toast-stack` — on a phone the report toast would otherwise cover its action bar.
 
+**Sync groundwork** (`src/lib/sync.ts` + `src/store/useSyncStamps.ts`): makes state mergeable between devices. No network code yet — `mergeSnapshots` has no caller until cloud sync lands. Load-bearing:
+- *Stamps live beside the data* (`STORAGE_KEYS.syncStamps`, record key → last change). A stamp without a record is a tombstone, so never prune stamps whose record is gone.
+- *Stamps come from diffing state, not from mutators*, so new mutators, restore, clear and fresh start need nothing extra. A new persisted slice must be added to `toRecords`/`fromRecords`.
+- *Generated records (reports, recurring entries, `reportsSince`) are unstamped until the user edits them*, so an offline device re-creating one can't beat an edit or deletion made elsewhere. Likewise a rule's `lastApplied` isn't an edit; merging keeps the latest.
+- *Recurring entry ids are derived* (`occurrenceId`: rule + period), so two devices write the same entry. Entries from before this have random ids.
+- *Changes received from another tab aren't stamped* (`cameFromOtherTab`), or two tabs would overwrite each other's stamps endlessly.
+
 **Assets and fresh start** (`src/lib/assets.ts`, `src/lib/freshstart.ts` + `AssetsPanel` / `FreshStartSheet`): `assets` is one dated sheet of amounts; the balance is that sheet plus entries from `asOf` through today, computed live. Load-bearing:
 - *Amounts are as of the **start** of `asOf`*, so that day's entries count. Only the total moves — entries don't know which account paid.
 - *`applyFreshStart` is a pure `BackupData` → `BackupData` function*, applied through `restoreAll`. New persisted state must be added to `BackupData` or a restore/fresh start will miss it.
 - *It moves the `reportsSince` and `catchUpSkippedThrough` watermarks* to the day before the start; otherwise releasing the gap would generate a batch of hollow reports.
-- *`rebaseRule` drops a stale `lastApplied` as well as moving `startDate`* — `dueDates` scans a capped number of periods from the watermark, so a far-behind one would stall the rule.
+- *Rules only get their `startDate` moved.* `resumeFrom` never resumes before `startDate`'s period, because `dueDates` scans a capped number of periods and a far-behind `lastApplied` would otherwise stall the rule.
 - *`settings.freshStart` bounds the averages* (spending grade, forecast) via `baselineStart`, but only for months from the start on; older months still grade against their own history.
 
 **Holidays** (`src/hooks/useHolidays.ts`): resolves the working-day anchors above. Modeled on `useExchangeRates` (provider array, localStorage cache, status union) with three deliberate differences: `HolidayStatus` adds `off` for "no country configured", without which the gate below would wait forever on a fetch that never starts; there's **no age-based expiry** (published holidays don't drift like FX — validity is "does the cache cover this country and these years", additionally shape-checked via `isYearCalendar` so a cache from an older build is refetched rather than silently read as empty); and the returned `calendar` is **memoized**, because it feeds `useRecurring`'s effect deps and a fresh object per render would re-run a state-writing check every render. `knownYears` exists so callers can tell "no holidays" from "not loaded"; a rule dormant past the fetched window resolves against weekends and the UI marks it approximate.
