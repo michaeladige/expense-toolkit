@@ -6,6 +6,7 @@ import {
   type ReactNode,
 } from "react";
 import type {
+  AssetSheet,
   Budget,
   Category,
   Expense,
@@ -16,6 +17,7 @@ import type {
 } from "../types";
 import type { BackupData } from "../lib/backup";
 import {
+  DEFAULT_ASSETS,
   DEFAULT_CATEGORIES,
   DEFAULT_INCOME_CATEGORIES,
   DEFAULT_SETTINGS,
@@ -39,6 +41,7 @@ interface ExpenseStore {
   budgets: Budget[];
   reports: Report[];
   recurring: RecurringRule[];
+  assets: AssetSheet;
   settings: Settings;
 
   addExpense: (data: Omit<Expense, "id" | "createdAt">) => void;
@@ -73,6 +76,8 @@ interface ExpenseStore {
    *  `lastApplied` watermark in the same pass, so a partial failure can't
    *  double-apply an occurrence. */
   applyRecurring: (rule: RecurringRule, dates: string[]) => void;
+
+  setAssets: (sheet: AssetSheet) => void;
 
   updateSettings: (data: Partial<Settings>) => void;
   /** Mark or unmark a day as "spent nothing" (see `Settings.noSpendDays`). */
@@ -121,6 +126,10 @@ export function ExpenseProvider({ children }: { children: ReactNode }) {
   const [recurring, setRecurring] = useLocalStorage<RecurringRule[]>(
     STORAGE_KEYS.recurring,
     []
+  );
+  const [assets, setAssets] = useLocalStorage<AssetSheet>(
+    STORAGE_KEYS.assets,
+    DEFAULT_ASSETS
   );
   const [settings, setSettings] = useLocalStorage<Settings>(
     STORAGE_KEYS.settings,
@@ -201,6 +210,7 @@ export function ExpenseProvider({ children }: { children: ReactNode }) {
     setBudgets([]);
     setReports([]);
     setRecurring([]);
+    setAssets(DEFAULT_ASSETS);
     setCategories(DEFAULT_CATEGORIES);
     setIncomeCategories(DEFAULT_INCOME_CATEGORIES);
     setSettings(DEFAULT_SETTINGS);
@@ -210,6 +220,7 @@ export function ExpenseProvider({ children }: { children: ReactNode }) {
     setBudgets,
     setReports,
     setRecurring,
+    setAssets,
     setCategories,
     setIncomeCategories,
     setSettings,
@@ -224,6 +235,7 @@ export function ExpenseProvider({ children }: { children: ReactNode }) {
       setBudgets(data.budgets);
       setReports(data.reports);
       setRecurring(data.recurring);
+      setAssets(data.assets);
       setSettings(data.settings);
     },
     [
@@ -234,6 +246,7 @@ export function ExpenseProvider({ children }: { children: ReactNode }) {
       setBudgets,
       setReports,
       setRecurring,
+      setAssets,
       setSettings,
     ]
   );
@@ -406,6 +419,7 @@ export function ExpenseProvider({ children }: { children: ReactNode }) {
       budgets,
       reports,
       recurring,
+      assets,
       settings,
       addExpense,
       updateExpense,
@@ -430,6 +444,7 @@ export function ExpenseProvider({ children }: { children: ReactNode }) {
       updateRecurring,
       deleteRecurring,
       applyRecurring,
+      setAssets,
       updateSettings,
       setNoSpendDay,
       categoryById,
@@ -443,6 +458,7 @@ export function ExpenseProvider({ children }: { children: ReactNode }) {
       budgets,
       reports,
       recurring,
+      assets,
       settings,
       addExpense,
       updateExpense,
@@ -467,6 +483,7 @@ export function ExpenseProvider({ children }: { children: ReactNode }) {
       updateRecurring,
       deleteRecurring,
       applyRecurring,
+      setAssets,
       updateSettings,
       setNoSpendDay,
       categoryById,

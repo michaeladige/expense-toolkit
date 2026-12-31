@@ -332,13 +332,13 @@ export const en: TranslationDict = {
       `Imported ${expenses} expense(s), ${incomes} income(s).`,
     "data.skipped": ({ n }) => `${n} row(s) skipped.`,
     "data.restoreConfirm":
-      "Restoring this backup will replace all current transactions, categories, budgets, reports and settings. Continue?",
+      "Restoring this backup will replace all current transactions, categories, budgets, assets, reports and settings. Continue?",
     "data.restored": "Backup restored.",
     "data.clearConfirm":
-      "Delete all transactions, budgets and reports, and reset categories? This can't be undone.",
+      "Delete all transactions, budgets, assets and reports, and reset categories? This can't be undone.",
     "data.cleared": "All data cleared.",
     "data.help":
-      "CSV columns: date (YYYY-MM-DD), type (expense/income), amount, currency, category, note. Files without a type column import as expenses. The JSON backup captures everything — including categories, budgets, reports and settings — and a restore replaces all current data.",
+      "CSV columns: date (YYYY-MM-DD), type (expense/income), amount, currency, category, note. Files without a type column import as expenses. The JSON backup captures everything — including categories, budgets, assets, reports and settings — and a restore replaces all current data.",
 
     // CSV / backup errors
     "csv.error.empty": "File is empty.",
@@ -437,6 +437,40 @@ export const en: TranslationDict = {
     "catchUp.bannerHeld": "Reports for those periods are on hold until you do.",
     "catchUp.start": "Catch up",
     "catchUp.skip": "Skip",
+
+    // Assets and fresh start
+    "assets.title": "Assets & balance",
+    "assets.empty": "Enter what you have now — bank, cash, savings — and see it move as you log.",
+    "assets.setUp": "Enter my assets",
+    "assets.current": "Balance today",
+    "assets.breakdown": "{opening} on {date} + {income} income − {expense} expenses",
+    "assets.starting": "Starting amounts",
+    "assets.edit": "Edit assets",
+    "assets.asOf": "Amounts as of",
+    "assets.hint": "Enter each amount as it stood at the start of that day. Everything you log from then on is added to or taken off the total. Use a negative amount for debt, like a credit card.",
+    "assets.name": "Account name",
+    "assets.namePlaceholder": "e.g. Bank account",
+    "assets.amount": "Amount",
+    "assets.currency": "Currency",
+    "assets.unnamed": "Account",
+    "assets.remove": "Remove {name}",
+    "assets.add": "+ Add account",
+    "assets.invalid": "Every named account needs an amount.",
+    "assets.save": "Save",
+    "assets.cancel": "Cancel",
+    "fresh.open": "Start fresh",
+    "fresh.title": "Start fresh",
+    "fresh.close": "Close start fresh",
+    "fresh.intro": "Pick a new first day and enter what you have. Missing days before it are forgotten; your categories, budgets, recurring transactions and settings stay.",
+    "fresh.startDate": "Start from",
+    "fresh.assets": "What you have now",
+    "fresh.history": "Older transactions",
+    "fresh.keep": "Keep them",
+    "fresh.keepHelp": "You can still browse them, but they won't count towards new averages, grades or your balance.",
+    "fresh.clear": "Delete them",
+    "fresh.clearHelp": "Removes {n} transaction(s) and the older reports. A backup file downloads first.",
+    "fresh.clearConfirm": "A backup was just downloaded — check that you have it. Delete {n} transaction(s) dated before {date}, along with older reports?",
+    "fresh.apply": "Start fresh",
 
     // Mobile nav / menu
     "menu.open": "Menu",

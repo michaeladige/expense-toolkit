@@ -23,7 +23,7 @@ export interface BaseTotal {
 
 /** Total of all entries converted into the base currency. */
 export function totalInBase(
-  expenses: Entry[],
+  expenses: Pick<Entry, "amount" | "currency">[],
   base: string,
   rates: RateMap
 ): BaseTotal {

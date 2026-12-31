@@ -1,5 +1,6 @@
 import { useState } from "react";
 import type {
+  AssetSheet,
   Budget,
   Category,
   Expense,
@@ -44,10 +45,12 @@ interface Props {
   budgets: Budget[];
   reports: Report[];
   recurring: RecurringRule[];
+  assets: AssetSheet;
   categoryById: (id: string) => Category | undefined;
   incomeCategoryById: (id: string) => Category | undefined;
   onImportExpenses: (list: Omit<Expense, "id" | "createdAt">[]) => void;
   onImportIncomes: (list: Omit<Income, "id" | "createdAt">[]) => void;
+  onFreshStart: () => void;
   onClearAll: () => void;
   onRestoreAll: (data: BackupData) => void;
   onClose: () => void;
@@ -94,10 +97,12 @@ export function SettingsPanel({
   budgets,
   reports,
   recurring,
+  assets,
   categoryById,
   incomeCategoryById,
   onImportExpenses,
   onImportIncomes,
+  onFreshStart,
   onClearAll,
   onRestoreAll,
   onClose,
@@ -325,11 +330,13 @@ export function SettingsPanel({
             budgets={budgets}
             reports={reports}
             recurring={recurring}
+            assets={assets}
             settings={settings}
             categoryById={categoryById}
             incomeCategoryById={incomeCategoryById}
             onImportExpenses={onImportExpenses}
             onImportIncomes={onImportIncomes}
+            onFreshStart={onFreshStart}
             onClearAll={onClearAll}
             onRestoreAll={onRestoreAll}
           />

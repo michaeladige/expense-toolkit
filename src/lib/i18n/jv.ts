@@ -332,13 +332,13 @@ export const jv: TranslationDict = {
       `Sukses impor ${expenses} boncos, ${incomes} cuan.`,
     "data.skipped": ({ n }) => `${n} baris keliwat.`,
     "data.restoreConfirm":
-      "Restore backup iki bakal nimpa kabeh transaksi, kategori, budget, rapor, lan setelan saiki. Terus?",
+      "Restore backup iki bakal nimpa kabeh transaksi, kategori, budget, aset, rapor, lan setelan saiki. Terus?",
     "data.restored": "Backup ke-restore.",
     "data.clearConfirm":
-      "Busak kabeh transaksi, budget, lan rapor, terus reset kategori? Ora bisa di-undo lho.",
+      "Busak kabeh transaksi, budget, aset, lan rapor, terus reset kategori? Ora bisa di-undo lho.",
     "data.cleared": "Kabeh data kebusak.",
     "data.help":
-      "Kolom CSV: tanggal (YYYY-MM-DD), tipe (expense/income), nominal, dhuwit, kategori, cathetan. File tanpa kolom tipe di-impor dadi boncos. Backup JSON nyimpen kabeh — kalebu kategori, budget, rapor, lan setelan — lan restore nimpa kabeh data saiki.",
+      "Kolom CSV: tanggal (YYYY-MM-DD), tipe (expense/income), nominal, dhuwit, kategori, cathetan. File tanpa kolom tipe di-impor dadi boncos. Backup JSON nyimpen kabeh — kalebu kategori, budget, aset, rapor, lan setelan — lan restore nimpa kabeh data saiki.",
 
     // CSV / backup errors
     "csv.error.empty": "File-ne kothong.",
@@ -437,6 +437,40 @@ export const jv: TranslationDict = {
     "catchUp.bannerHeld": "Rapor kanggo periode kuwi ditahan dhisik nganti mbok isi.",
     "catchUp.start": "Susul",
     "catchUp.skip": "Skip",
+
+    // Assets and fresh start
+    "assets.title": "Aset & Saldo",
+    "assets.empty": "Isien dhuwit sing mbok duweni saiki — bank, tunai, tabungan — banjur delengen obahe saben nyathet.",
+    "assets.setUp": "Isi asetku",
+    "assets.current": "Saldo dina iki",
+    "assets.breakdown": "{opening} per {date} + {income} cuan − {expense} boncos",
+    "assets.starting": "Saldo awal",
+    "assets.edit": "Owahi aset",
+    "assets.asOf": "Saldo per tanggal",
+    "assets.hint": "Isien saldo ing wiwitan dina kuwi. Kabeh sing dicathet wiwit dina kuwi bakal nambah utawa ngurangi totale. Kanggo utang kaya kertu kredit, nganggo angka minus.",
+    "assets.name": "Jeneng akun",
+    "assets.namePlaceholder": "contone Rekening bank",
+    "assets.amount": "Nominal",
+    "assets.currency": "Dhuwit",
+    "assets.unnamed": "Akun",
+    "assets.remove": "Busak {name}",
+    "assets.add": "+ Tambah akun",
+    "assets.invalid": "Saben akun sing ana jenenge kudu diisi nominale.",
+    "assets.save": "Simpen",
+    "assets.cancel": "Batal",
+    "fresh.open": "Wiwit Maneh",
+    "fresh.title": "Wiwit Maneh",
+    "fresh.close": "Tutup wiwit maneh",
+    "fresh.intro": "Pilih dina pisanan sing anyar, banjur isien dhuwit sing mbok duweni. Dina bolong sadurunge dilalekake; kategori, budget, transaksi rutin, lan setelan tetep ana.",
+    "fresh.startDate": "Wiwit saka",
+    "fresh.assets": "Dhuwitmu saiki",
+    "fresh.history": "Transaksi lawas",
+    "fresh.keep": "Simpen wae",
+    "fresh.keepHelp": "Isih bisa dideleng, nanging ora diitung ing rata-rata, biji, lan saldo sing anyar.",
+    "fresh.clear": "Busak",
+    "fresh.clearHelp": "Mbusak {n} transaksi lan rapor lawas. File backup di-download dhisik.",
+    "fresh.clearConfirm": "Backup lagi wae di-download — priksa dhisik file-ne ana. Busak {n} transaksi sadurunge {date}, sisan rapor lawase?",
+    "fresh.apply": "Wiwit Maneh",
 
     // Mobile nav / menu
     "menu.open": "Menu",

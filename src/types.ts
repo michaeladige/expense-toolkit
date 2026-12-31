@@ -69,6 +69,24 @@ export interface Budget {
   amount: number;
 }
 
+/** Something the user owns (or, when negative, owes): an account, cash, a card. */
+export interface Asset {
+  id: string;
+  name: string;
+  /** Amount in the asset's own currency. */
+  amount: number;
+  /** ISO 4217 code. */
+  currency: string;
+}
+
+/** What the user had at one moment; the running balance builds on it. */
+export interface AssetSheet {
+  /** Local "YYYY-MM-DD"; amounts are as of the start of this day. Empty until
+   *  assets are first entered. */
+  asOf: string;
+  items: Asset[];
+}
+
 /** How often a recurring rule fires. A subset of PeriodType, so the date
  *  helpers (getRange, shiftPeriod, ...) accept these directly. */
 export type RecurringFrequency = Extract<PeriodType, "week" | "month">;
@@ -148,6 +166,11 @@ export interface Settings {
    * accepts it rather than nagging again (and releases the reports held on it).
    */
   catchUpSkippedThrough?: string;
+  /**
+   * Local "YYYY-MM-DD" the user last started over from. Spending before it no
+   * longer feeds the averages that grades and forecasts compare against.
+   */
+  freshStart?: string;
   /**
    * Appearance. All optional: settings saved before theming existed (and JSON
    * backups from then) have no such keys, and `useLocalStorage` doesn't merge

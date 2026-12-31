@@ -1,4 +1,4 @@
-import type { Category, Settings } from "../types";
+import type { AssetSheet, Category, Settings } from "../types";
 
 export const STORAGE_KEYS = {
   expenses: "expense-toolkit:expenses",
@@ -8,6 +8,7 @@ export const STORAGE_KEYS = {
   budgets: "expense-toolkit:budgets",
   reports: "expense-toolkit:reports",
   recurring: "expense-toolkit:recurring",
+  assets: "expense-toolkit:assets",
   settings: "expense-toolkit:settings",
   rates: "expense-toolkit:rates",
   holidays: "expense-toolkit:holidays",
@@ -50,6 +51,8 @@ export const DEFAULT_INCOME_CATEGORIES: Category[] = [
   { id: "inc-gift", name: "Gifts", color: "#ec4899", icon: "🎁" },
   { id: OTHER_INCOME_ID, name: "Other", color: "#64748b", icon: "📦" },
 ];
+
+export const DEFAULT_ASSETS: AssetSheet = { asOf: "", items: [] };
 
 export const DEFAULT_SETTINGS: Settings = {
   baseCurrency: "USD",

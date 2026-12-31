@@ -10,6 +10,7 @@ import {
   getRange,
   isWithinRange,
   formatPeriodLabel,
+  fromISODate,
   getRecentPeriods,
   monthKey,
   shiftPeriod,
@@ -31,6 +32,9 @@ import { topFavorites } from "./lib/favorites";
 import { gradeSavings, gradeSpending } from "./lib/grade";
 import { buildDayTypeBreakdown } from "./lib/daytype";
 import { findMissingDays, rangeHasMissingDay } from "./lib/catchup";
+import { currentBalance } from "./lib/assets";
+import { baselineStart } from "./lib/freshstart";
+import type { BackupData } from "./lib/backup";
 import { pendingReportPeriods } from "./lib/reports";
 import { I18nProvider } from "./lib/i18n/I18nContext";
 import { LOCALES, translate } from "./lib/i18n/translate";
@@ -52,6 +56,8 @@ import { DayTypeDetailsPanel } from "./components/DayTypeDetailsPanel";
 import { TrendChart } from "./components/TrendChart";
 import { MonthGrades } from "./components/MonthGrades";
 import { BudgetPanel } from "./components/BudgetPanel";
+import { AssetsPanel } from "./components/AssetsPanel";
+import { FreshStartSheet } from "./components/FreshStartSheet";
 import { RecurringPanel } from "./components/RecurringPanel";
 import { SettingsPanel } from "./components/SettingsPanel";
 import { ReportsPanel } from "./components/ReportsPanel";
@@ -97,6 +103,7 @@ export default function App() {
   // The days the open catch-up sheet walks, snapshotted when it opens; null
   // while closed.
   const [catchUpDays, setCatchUpDays] = useState<string[] | null>(null);
+  const [freshStartOpen, setFreshStartOpen] = useState(false);
   // Drives every CollapsibleCard from the mobile topbar / menu. `allExpanded`
   // tracks the last "all" broadcast so the button can flip its label.
   const [collapseCmd, setCollapseCmd] = useState<CollapseCommand>({
@@ -324,9 +331,10 @@ export default function App() {
       target = overallBudget.amount;
       targetSource = "budget";
     } else {
+      const from = baselineStart(settings.freshStart, monthKey(refDate));
       target = priorMonthAverageInBase(
-        store.expenses,
-        noSpendDays,
+        store.expenses.filter((e) => e.date >= from),
+        noSpendDays.filter((d) => d >= from),
         monthKey(refDate),
         settings.baseCurrency,
         rates
@@ -337,7 +345,7 @@ export default function App() {
     if (target == null || targetSource == null) return null;
     const grade = gradeSpending(monthData.total, target);
     return grade ? { grade, target, targetSource } : null;
-  }, [store.budgets, store.expenses, noSpendDays, refDate, settings.baseCurrency, rates, monthData.total]);
+  }, [store.budgets, store.expenses, noSpendDays, refDate, settings.freshStart, settings.baseCurrency, rates, monthData.total]);
 
   // Scored separately from the spending grade, against income rather than a
   // target: you can hold a budget and still save nothing, and one number
@@ -390,6 +398,9 @@ export default function App() {
     const base = settings.baseCurrency;
     const today = new Date();
     const rows: ForecastRow[] = [];
+    const from = baselineStart(settings.freshStart, monthKey(today));
+    const baseline = store.expenses.filter((e) => e.date >= from);
+    const baselineNoSpend = noSpendDays.filter((d) => d >= from);
 
     for (const p of ["month", "week"] as const) {
       const range = getRange(p, today);
@@ -413,8 +424,8 @@ export default function App() {
           targetSource = "budget";
         } else {
           target = priorMonthAverageInBase(
-            store.expenses,
-            noSpendDays,
+            baseline,
+            baselineNoSpend,
             monthKey(today),
             base,
             rates
@@ -430,11 +441,11 @@ export default function App() {
           .filter((b) => b.start.getTime() < range.start.getTime())
           .map((b) => ({
             total: totalInBase(
-              store.expenses.filter((e) => isWithinRange(e.date, b)),
+              baseline.filter((e) => isWithinRange(e.date, b)),
               base,
               rates
             ).total,
-            tracked: noSpendDays.some((d) => isWithinRange(d, b)),
+            tracked: baselineNoSpend.some((d) => isWithinRange(d, b)),
           }))
           .filter((w) => w.total > 0 || w.tracked)
           .map((w) => w.total);
@@ -447,7 +458,22 @@ export default function App() {
       rows.push({ period: p, projection, target, targetSource });
     }
     return rows;
-  }, [store.expenses, store.budgets, noSpendDays, settings.baseCurrency, rates, locale]);
+  }, [store.expenses, store.budgets, noSpendDays, settings.freshStart, settings.baseCurrency, rates, locale]);
+
+  // Always as of today, whatever period is being viewed.
+  const today = todayISO();
+  const balance = useMemo(
+    () =>
+      currentBalance(
+        store.assets,
+        store.incomes,
+        store.expenses,
+        today,
+        settings.baseCurrency,
+        rates
+      ),
+    [store.assets, store.incomes, store.expenses, today, settings.baseCurrency, rates]
+  );
 
   // All-time daily spend, laid out as the last 26 Monday-start weeks.
   const heatmapGrid = useMemo(
@@ -495,11 +521,23 @@ export default function App() {
 
   const closeCatchUp = useCallback(() => setCatchUpDays(null), []);
 
+  const closeFreshStart = useCallback(() => setFreshStartOpen(false), []);
+
+  function handleFreshStart(next: BackupData, start: string) {
+    store.restoreAll(next);
+    setFreshStartOpen(false);
+    setEditing(null);
+    // Land on the month being started, even if it begins tomorrow.
+    setPeriod("month");
+    setRefDate(start > todayISO() ? fromISODate(start) : new Date());
+  }
+
   const pill = RATE_PILL[status];
 
   const shortcuts: MenuShortcut[] = [
     { id: "sec-add", label: t("entryForm.addExpense") },
     { id: "sec-tx", label: t("menu.transactions") },
+    { id: "sec-assets", label: t("assets.title") },
     { id: "sec-trend", label: t("trend.title") },
     { id: "sec-compare", label: t("compare.title") },
     { id: "sec-forecast", label: t("forecast.title") },
@@ -574,6 +612,7 @@ export default function App() {
             holdingReports={holdingReports}
             onCatchUp={() => setCatchUpDays(missingDays)}
             onSkip={skipCatchUp}
+            onFreshStart={() => setFreshStartOpen(true)}
           />
         )}
 
@@ -620,6 +659,14 @@ export default function App() {
                 onViewAll={() => setAllEntriesOpen(true)}
               />
             </div>
+            <CollapsibleCard anchorId="sec-assets" title={t("assets.title")}>
+              <AssetsPanel
+                assets={store.assets}
+                balance={balance}
+                baseCurrency={settings.baseCurrency}
+                onSave={store.setAssets}
+              />
+            </CollapsibleCard>
             <CollapsibleCard
               anchorId="sec-budgets"
               title={t("budget.title", { month: formatPeriodLabel("month", refDate, locale) })}
@@ -729,10 +776,15 @@ export default function App() {
           budgets={store.budgets}
           reports={store.reports}
           recurring={store.recurring}
+          assets={store.assets}
           categoryById={store.categoryById}
           incomeCategoryById={store.incomeCategoryById}
           onImportExpenses={store.importExpenses}
           onImportIncomes={store.importIncomes}
+          onFreshStart={() => {
+            setSettingsOpen(false);
+            setFreshStartOpen(true);
+          }}
           onClearAll={store.clearAllData}
           onRestoreAll={store.restoreAll}
           onClose={() => setSettingsOpen(false)}
@@ -801,6 +853,24 @@ export default function App() {
           onDelete={handleDelete}
           onSetNoSpend={store.setNoSpendDay}
           onClose={closeCatchUp}
+        />
+      )}
+
+      {freshStartOpen && (
+        <FreshStartSheet
+          data={{
+            expenses: store.expenses,
+            categories: store.categories,
+            incomes: store.incomes,
+            incomeCategories: store.incomeCategories,
+            budgets: store.budgets,
+            reports: store.reports,
+            recurring: store.recurring,
+            assets: store.assets,
+            settings,
+          }}
+          onApply={handleFreshStart}
+          onClose={closeFreshStart}
         />
       )}
 

@@ -1,0 +1,112 @@
+/* Same layering as CatchUpSheet: above .toast-stack (50). */
+.scrim {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.45);
+  z-index: 55;
+}
+.sheet {
+  position: fixed;
+  z-index: 56;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: min(560px, 94vw);
+  max-height: 92vh;
+  display: flex;
+  flex-direction: column;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: 0 12px 40px rgba(15, 23, 42, 0.25);
+  overflow: hidden;
+}
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.9rem 1rem;
+  border-bottom: 1px solid var(--border);
+}
+.header h2 {
+  font-size: 1.1rem;
+  font-weight: 700;
+}
+.body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+.body p {
+  margin: 0;
+  font-size: 0.85rem;
+}
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+.section h3,
+.section legend {
+  font-size: 0.95rem;
+  font-weight: 700;
+  padding: 0;
+}
+.section legend {
+  margin-bottom: 0.6rem;
+}
+.option {
+  display: flex;
+  gap: 0.65rem;
+  align-items: flex-start;
+  padding: 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+.option:has(input:checked) {
+  border-color: var(--primary);
+}
+.option input {
+  margin-top: 0.25rem;
+}
+.option > span {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  font-size: 0.88rem;
+}
+.footer {
+  padding: 0.85rem 1rem calc(0.85rem + env(safe-area-inset-bottom));
+  border-top: 1px solid var(--border);
+}
+.footer p {
+  margin: 0 0 0.5rem;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--danger);
+}
+.footer button {
+  width: 100%;
+  min-height: 2.75rem;
+}
+
+@media (max-width: 560px) {
+  .sheet {
+    inset: 0;
+    transform: none;
+    width: auto;
+    height: 100dvh;
+    max-height: none;
+    border: 0;
+    border-radius: 0;
+  }
+}
