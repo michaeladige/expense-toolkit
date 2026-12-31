@@ -1,5 +1,6 @@
 import { useRef, useState } from "react";
 import type {
+  AssetSheet,
   Budget,
   Category,
   Expense,
@@ -9,7 +10,7 @@ import type {
   Settings,
 } from "../types";
 import { csvToEntries, entriesToCSV, type ImportError } from "../lib/csv";
-import { buildBackup, parseBackup, type BackupData } from "../lib/backup";
+import { downloadBackup, parseBackup, type BackupData } from "../lib/backup";
 import { todayISO } from "../lib/dates";
 import { useI18n } from "../lib/i18n/I18nContext";
 import type { TFn } from "../lib/i18n/translate";
@@ -41,11 +42,13 @@ interface Props {
   budgets: Budget[];
   reports: Report[];
   recurring: RecurringRule[];
+  assets: AssetSheet;
   settings: Settings;
   categoryById: (id: string) => Category | undefined;
   incomeCategoryById: (id: string) => Category | undefined;
   onImportExpenses: (list: Omit<Expense, "id" | "createdAt">[]) => void;
   onImportIncomes: (list: Omit<Income, "id" | "createdAt">[]) => void;
+  onFreshStart: () => void;
   onClearAll: () => void;
   onRestoreAll: (data: BackupData) => void;
 }
@@ -58,11 +61,13 @@ export function DataControls({
   budgets,
   reports,
   recurring,
+  assets,
   settings,
   categoryById,
   incomeCategoryById,
   onImportExpenses,
   onImportIncomes,
+  onFreshStart,
   onClearAll,
   onRestoreAll,
 }: Props) {
@@ -111,7 +116,7 @@ export function DataControls({
   }
 
   function handleBackupExport() {
-    const backup = buildBackup({
+    downloadBackup({
       expenses,
       categories,
       incomes,
@@ -119,17 +124,9 @@ export function DataControls({
       budgets,
       reports,
       recurring,
+      assets,
       settings,
     });
-    const blob = new Blob([JSON.stringify(backup, null, 2)], {
-      type: "application/json",
-    });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `expense-toolkit-backup-${todayISO()}.json`;
-    a.click();
-    URL.revokeObjectURL(url);
   }
 
   function handleBackupFile(e: React.ChangeEvent<HTMLInputElement>) {
@@ -169,11 +166,15 @@ export function DataControls({
         <button className="btn" onClick={() => fileRef.current?.click()}>
           {t("data.importCsv")}
         </button>
-        <button className="btn" onClick={handleBackupExport} disabled={isEmpty}>
+        <button className="btn" onClick={handleBackupExport}
+          disabled={isEmpty && assets.items.length === 0}>
           {t("data.exportBackup")}
         </button>
         <button className="btn" onClick={() => backupFileRef.current?.click()}>
           {t("data.restoreBackup")}
+        </button>
+        <button className="btn" onClick={onFreshStart}>
+          {t("fresh.open")}
         </button>
         <button className="btn btn-danger" onClick={handleClear}>
           {t("data.clearAll")}

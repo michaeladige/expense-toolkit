@@ -333,13 +333,13 @@ export const id: TranslationDict = {
       `Berhasil impor ${expenses} boncos, ${incomes} cuan.`,
     "data.skipped": ({ n }) => `${n} baris keskip.`,
     "data.restoreConfirm":
-      "Restore backup ini bakal nimpa semua transaksi, kategori, budget, rapor, sama pengaturan sekarang. Lanjut?",
+      "Restore backup ini bakal nimpa semua transaksi, kategori, budget, aset, rapor, sama pengaturan sekarang. Lanjut?",
     "data.restored": "Backup ke-restore.",
     "data.clearConfirm":
-      "Hapus semua transaksi, budget, sama rapor, terus reset kategori? Gak bisa di-undo lho.",
+      "Hapus semua transaksi, budget, aset, sama rapor, terus reset kategori? Gak bisa di-undo lho.",
     "data.cleared": "Semua data kehapus.",
     "data.help":
-      "Kolom CSV: tanggal (YYYY-MM-DD), tipe (expense/income), nominal, mata uang, kategori, catatan. File tanpa kolom tipe di-impor sebagai boncos. Backup JSON nyimpen semuanya — termasuk kategori, budget, rapor, sama pengaturan — dan restore nimpa semua data sekarang.",
+      "Kolom CSV: tanggal (YYYY-MM-DD), tipe (expense/income), nominal, mata uang, kategori, catatan. File tanpa kolom tipe di-impor sebagai boncos. Backup JSON nyimpen semuanya — termasuk kategori, budget, aset, rapor, sama pengaturan — dan restore nimpa semua data sekarang.",
 
     // CSV / backup errors
     "csv.error.empty": "File-nya kosong.",
@@ -438,6 +438,40 @@ export const id: TranslationDict = {
     "catchUp.bannerHeld": "Rapor buat periode itu ditahan dulu sampai kamu isi.",
     "catchUp.start": "Kejar",
     "catchUp.skip": "Skip",
+
+    // Assets and fresh start
+    "assets.title": "Aset & Saldo",
+    "assets.empty": "Isi duit yang lu punya sekarang — bank, tunai, tabungan — terus liat geraknya tiap nyatet.",
+    "assets.setUp": "Isi aset gue",
+    "assets.current": "Saldo hari ini",
+    "assets.breakdown": "{opening} per {date} + {income} cuan − {expense} boncos",
+    "assets.starting": "Saldo awal",
+    "assets.edit": "Edit aset",
+    "assets.asOf": "Saldo per tanggal",
+    "assets.hint": "Isi saldo di awal hari itu. Semua yang dicatat mulai hari itu bakal nambah atau ngurangin totalnya. Buat utang kayak kartu kredit, pakai angka minus.",
+    "assets.name": "Nama akun",
+    "assets.namePlaceholder": "mis. Rekening bank",
+    "assets.amount": "Nominal",
+    "assets.currency": "Mata uang",
+    "assets.unnamed": "Akun",
+    "assets.remove": "Hapus {name}",
+    "assets.add": "+ Tambah akun",
+    "assets.invalid": "Tiap akun yang ada namanya harus diisi nominalnya.",
+    "assets.save": "Simpan",
+    "assets.cancel": "Batal",
+    "fresh.open": "Mulai dari Nol",
+    "fresh.title": "Mulai dari Nol",
+    "fresh.close": "Tutup mulai dari nol",
+    "fresh.intro": "Pilih hari pertama yang baru, terus isi duit yang lu punya. Hari bolong sebelumnya dilupain; kategori, budget, transaksi rutin, sama pengaturan tetep ada.",
+    "fresh.startDate": "Mulai dari",
+    "fresh.assets": "Duit lu sekarang",
+    "fresh.history": "Transaksi lama",
+    "fresh.keep": "Simpan aja",
+    "fresh.keepHelp": "Masih bisa diliat, tapi gak dihitung ke rata-rata, nilai, sama saldo yang baru.",
+    "fresh.clear": "Hapus",
+    "fresh.clearHelp": "Ngehapus {n} transaksi sama rapor lama. File backup di-download dulu.",
+    "fresh.clearConfirm": "Backup barusan di-download — cek dulu file-nya ada. Hapus {n} transaksi sebelum {date}, sekalian rapor lamanya?",
+    "fresh.apply": "Mulai dari Nol",
 
     // Mobile nav / menu
     "menu.open": "Menu",

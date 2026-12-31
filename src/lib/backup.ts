@@ -1,4 +1,5 @@
 import type {
+  AssetSheet,
   Budget,
   Category,
   Expense,
@@ -7,6 +8,8 @@ import type {
   Report,
   Settings,
 } from "../types";
+import { DEFAULT_ASSETS } from "./constants";
+import { todayISO } from "./dates";
 
 const APP_ID = "expense-toolkit";
 const VERSION = 1;
@@ -19,6 +22,7 @@ export interface BackupData {
   budgets: Budget[];
   reports: Report[];
   recurring: RecurringRule[];
+  assets: AssetSheet;
   settings: Settings;
 }
 
@@ -38,6 +42,19 @@ export function buildBackup(data: BackupData): BackupFile {
     exportedAt: new Date().toISOString(),
     data,
   };
+}
+
+/** Save a full backup to the user's device. */
+export function downloadBackup(data: BackupData): void {
+  const blob = new Blob([JSON.stringify(buildBackup(data), null, 2)], {
+    type: "application/json",
+  });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `expense-toolkit-backup-${todayISO()}.json`;
+  a.click();
+  URL.revokeObjectURL(url);
 }
 
 /** Parse failures as codes, translated at the UI boundary. */
@@ -67,6 +84,23 @@ function isEntryLike(v: unknown): v is { amount: unknown; date: unknown; categor
 
 function isCategoryLike(v: unknown): v is { id: unknown; name: unknown } {
   return typeof v === "object" && v !== null && "id" in v && "name" in v;
+}
+
+function isAssetSheet(v: unknown): v is AssetSheet {
+  if (typeof v !== "object" || v === null) return false;
+  const { asOf, items } = v as Record<string, unknown>;
+  return (
+    typeof asOf === "string" &&
+    Array.isArray(items) &&
+    items.every(
+      (a) =>
+        typeof a === "object" &&
+        a !== null &&
+        typeof a.name === "string" &&
+        typeof a.currency === "string" &&
+        Number.isFinite(a.amount)
+    )
+  );
 }
 
 /**
@@ -107,6 +141,8 @@ export function parseBackup(text: string): ParsedBackup {
   // Backups written before recurring rules existed won't have this key —
   // treat it as empty rather than rejecting an otherwise-valid backup.
   const recurring = d.recurring ?? [];
+  // Same for assets.
+  const assets = d.assets ?? DEFAULT_ASSETS;
   const settings = d.settings;
 
   if (
@@ -117,6 +153,7 @@ export function parseBackup(text: string): ParsedBackup {
     !Array.isArray(budgets) ||
     !Array.isArray(reports) ||
     !Array.isArray(recurring) ||
+    !isAssetSheet(assets) ||
     typeof settings !== "object" ||
     settings === null
   ) {
@@ -139,6 +176,7 @@ export function parseBackup(text: string): ParsedBackup {
       budgets: budgets as Budget[],
       reports: reports as Report[],
       recurring: recurring as RecurringRule[],
+      assets,
       settings: settings as Settings,
     },
   };

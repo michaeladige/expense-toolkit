@@ -2,6 +2,9 @@ import { fromISODate } from "../lib/dates";
 import { useI18n } from "../lib/i18n/I18nContext";
 import styles from "./CatchUpBanner.module.css";
 
+/** Gap length from which starting over is offered next to catching up. */
+const LONG_GAP = 14;
+
 interface Props {
   /** Missing days, oldest first. Never empty — the banner isn't rendered then. */
   missing: string[];
@@ -9,9 +12,10 @@ interface Props {
   holdingReports: boolean;
   onCatchUp: () => void;
   onSkip: () => void;
+  onFreshStart: () => void;
 }
 
-export function CatchUpBanner({ missing, holdingReports, onCatchUp, onSkip }: Props) {
+export function CatchUpBanner({ missing, holdingReports, onCatchUp, onSkip, onFreshStart }: Props) {
   const { t, locale } = useI18n();
   const since = fromISODate(missing[0]).toLocaleDateString(locale, {
     weekday: "short",
@@ -35,6 +39,11 @@ export function CatchUpBanner({ missing, holdingReports, onCatchUp, onSkip }: Pr
         <button className="btn btn-primary" onClick={onCatchUp}>
           {t("catchUp.start")}
         </button>
+        {missing.length >= LONG_GAP && (
+          <button className="btn" onClick={onFreshStart}>
+            {t("fresh.open")}
+          </button>
+        )}
         <button className="btn btn-ghost" onClick={onSkip}>
           {t("catchUp.skip")}
         </button>

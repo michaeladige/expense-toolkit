@@ -51,6 +51,15 @@ expenses, income, categories, budgets, reports, and settings are stored in
   period, with an interactive legend.
 - **Spending trend** — a bar chart of totals across recent periods (last 14 days /
   8 weeks / 12 months), with the current period highlighted.
+- **Assets & balance** — enter what you have (bank, cash, savings, or a negative
+  amount for debt; any currency) as of a date, and the card shows today's
+  balance as you log income and expenses. Only the total moves: transactions
+  aren't tied to a particular account.
+- **Start fresh** — for a new year or after a long break: pick a new first day,
+  enter your current assets, and either keep older transactions (browsable, but
+  out of new averages) or delete them after a backup downloads. Categories,
+  budgets, recurring rules and settings stay. In Settings → Data, and on the
+  catch-up banner after a gap of two weeks or more.
 - **Monthly budgets** — set overall or per-category limits and watch progress bars
   turn amber near the limit and red when exceeded.
 - **Two monthly grades** — report-card letters (S/A/B/C/D/F) scored against two
@@ -69,7 +78,7 @@ expenses, income, categories, budgets, reports, and settings are stored in
   Files exported before income existed (no `type` column) still import fine, as
   all-expenses.
 - **Full JSON backup / restore** — a single file capturing everything: not just
-  transactions but categories (with colors/icons), budgets, reports, recurring
+  transactions but categories (with colors/icons), budgets, assets, reports, recurring
   rules, and settings. CSV can't round-trip most of that; the JSON backup is
   the real safety net, and restoring **replaces** current data (with a
   confirmation first).
