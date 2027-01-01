@@ -7,9 +7,10 @@ currencies**, spending **charts**, monthly **budgets**, and automatic
 
 Built with **React + TypeScript + Vite**. All of your data lives in the browser —
 expenses, income, categories, budgets, reports, and settings are stored in
-`localStorage`, so nothing is sent to a server.
+`localStorage`. Nothing is sent to a server unless you turn on
+[sync](#sync-between-devices).
 
-> **One network exception:** live foreign-exchange rates are fetched from a
+> **Exchange rates:** live foreign-exchange rates are fetched from a
 > public, keyless provider — [Frankfurter](https://frankfurter.dev/) (European
 > Central Bank data), with [open.er-api.com](https://www.exchangerate-api.com/docs/free)
 > as an automatic fallback — to convert mixed-currency totals into your base
@@ -82,6 +83,8 @@ expenses, income, categories, budgets, reports, and settings are stored in
   rules, and settings. CSV can't round-trip most of that; the JSON backup is
   the real safety net, and restoring **replaces** current data (with a
   confirmation first).
+- **Sync between devices** (optional) — sign in with Google and changes,
+  including offline ones, reach your other devices.
 - **Installable / offline (PWA)** — install to your home screen or desktop, and
   the app shell loads with no network at all after the first visit.
 
@@ -96,7 +99,7 @@ you recorded nothing are skipped.
 **Reports are produced when you next open the app, not at the moment the period
 ends.** This is a real limitation, not a temporary one:
 
-- The app has no backend and your data never leaves the browser, so no server
+- The app has no server of its own (sync only stores a copy), so no server
   exists that *could* generate a report or send you one — it has no access to
   your data by design.
 - Browsers give a web app no way to run code at a scheduled time while it's
@@ -108,6 +111,33 @@ to notifications (Settings → Reports) additionally fires a system notification
 when reports are generated; an in-app message is always shown regardless, so you
 still find out if notifications are off, blocked, or unsupported. On iOS,
 notifications require the app to be installed to the home screen first.
+
+## Sync between devices
+
+Off by default. Settings → Sync → **Sign in with Google** on each device; what's
+already on them is combined, and after that the latest change to each item wins.
+The app keeps working offline and catches up on reconnect. Deleting, clearing or
+restoring data while signed in applies to every device. Signing out stops syncing
+and leaves both copies in place.
+
+Data is stored in the Firebase project configured in `src/lib/firebase.ts`, whose
+Firestore rules limit access to its owner. To run your own copy, create a Firebase
+project (Google sign-in, Firestore, your domain under *Authorized domains*),
+replace that config, and publish these rules with your address:
+
+```
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /users/{uid}/{document=**} {
+      allow read, write: if request.auth != null
+        && request.auth.uid == uid
+        && request.auth.token.email_verified
+        && request.auth.token.email == 'you@example.com';
+    }
+  }
+}
+```
 
 ## Getting started
 

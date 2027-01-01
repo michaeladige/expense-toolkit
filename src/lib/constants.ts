@@ -11,6 +11,7 @@ export const STORAGE_KEYS = {
   assets: "expense-toolkit:assets",
   settings: "expense-toolkit:settings",
   syncStamps: "expense-toolkit:sync-stamps",
+  cloud: "expense-toolkit:cloud",
   rates: "expense-toolkit:rates",
   holidays: "expense-toolkit:holidays",
   holidayCountries: "expense-toolkit:holiday-countries",

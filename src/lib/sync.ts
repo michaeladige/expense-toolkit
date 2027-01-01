@@ -54,6 +54,12 @@ export const EMPTY_DATA: BackupData = {
 
 type Records = Map<string, unknown>;
 
+/** Records with their stamps, possibly only some of a device's. */
+export interface RecordSet {
+  records: Records;
+  stamps: Stamps;
+}
+
 /** Split the state into independently mergeable records. */
 export function toRecords(data: BackupData): Records {
   const out: Records = new Map();
@@ -167,9 +173,53 @@ export function stampChanges(
   return Object.keys(changed).length > 0 ? { ...stamps, ...changed } : stamps;
 }
 
+/** JSON with sorted keys, so equal records compare equal on every device. */
+function canonical(value: unknown): string {
+  return JSON.stringify(value, (_, v: unknown) =>
+    typeof v === "object" && v !== null && !Array.isArray(v)
+      ? Object.fromEntries(Object.entries(v).sort(([a], [b]) => (a < b ? -1 : 1)))
+      : v
+  );
+}
+
+/** Small non-cryptographic hash (cyrb53), to remember a version cheaply. */
+function hash(text: string): string {
+  let a = 0xdeadbeef;
+  let b = 0x41c6ce57;
+  for (let i = 0; i < text.length; i++) {
+    const c = text.charCodeAt(i);
+    a = Math.imul(a ^ c, 2654435761);
+    b = Math.imul(b ^ c, 1597334677);
+  }
+  a = Math.imul(a ^ (a >>> 16), 2246822507) ^ Math.imul(b ^ (b >>> 13), 3266489909);
+  b = Math.imul(b ^ (b >>> 16), 2246822507) ^ Math.imul(a ^ (a >>> 13), 3266489909);
+  return (4294967296 * (2097151 & b) + (a >>> 0)).toString(36);
+}
+
+/**
+ * Every record and tombstone with its JSON (null for a tombstone) and a print
+ * that changes whenever the value or its stamp does.
+ */
+export function fingerprints(
+  source: Snapshot | RecordSet
+): Map<string, { json: string | null; print: string }> {
+  const records = "data" in source ? toRecords(source.data) : source.records;
+  const out = new Map<string, { json: string | null; print: string }>();
+  for (const key of new Set([...records.keys(), ...Object.keys(source.stamps)])) {
+    const json = records.has(key) ? canonical(records.get(key)) : null;
+    out.set(key, { json, print: hash(`${source.stamps[key] ?? 0}|${json}`) });
+  }
+  return out;
+}
+
 /** Same pick on every device, whichever side it's called from. */
-function tieBreak(a: unknown, b: unknown): unknown {
-  return JSON.stringify(a) <= JSON.stringify(b) ? a : b;
+function tieBreak(key: string, a: unknown, b: unknown): unknown {
+  if (key.startsWith("report:")) {
+    // Two devices wrote the same report; the later one had more to go on.
+    const [x, y] = [(a as Report).generatedAt, (b as Report).generatedAt];
+    if (x !== y) return x > y ? a : b;
+  }
+  return canonical(a) <= canonical(b) ? a : b;
 }
 
 /** Entries, rules and budgets whose category was deleted on the other device. */
@@ -194,26 +244,29 @@ function reattachOrphans(data: BackupData): BackupData {
 }
 
 /**
- * Combine two devices' states, record by record, latest change winning. Gives
- * the same records whichever side is `local`, and merging again changes
- * nothing, so devices converge regardless of who syncs first or how often.
+ * Fold another device's records into the local state, record by record, latest
+ * change winning. `remote` may be partial: a record it neither holds nor has a
+ * stamp for is left alone. Gives the same records whichever side is `local`,
+ * and merging again changes nothing, so devices converge regardless of who
+ * syncs first or how often.
+ *
+ * Returns null when there's nothing to change.
  */
-export function mergeSnapshots(local: Snapshot, remote: Snapshot): Snapshot {
-  const ours = toRecords(local.data);
-  const theirs = toRecords(remote.data);
-  const merged: Records = new Map();
+export function mergeRecords(local: Snapshot, remote: RecordSet): Snapshot | null {
+  const merged = toRecords(local.data);
+  const stamps: Stamps = { ...local.stamps };
+  let changed = false;
 
-  for (const key of new Set([...ours.keys(), ...theirs.keys()])) {
-    const a = ours.get(key);
-    const b = theirs.get(key);
+  for (const key of new Set([...remote.records.keys(), ...Object.keys(remote.stamps)])) {
+    const a = merged.get(key);
+    const b = remote.records.get(key);
     const at = local.stamps[key] ?? 0;
     const bt = remote.stamps[key] ?? 0;
     let winner: unknown;
     if (at !== bt) winner = at > bt ? a : b;
-    else winner = a === undefined ? b : b === undefined ? a : tieBreak(a, b);
-    if (winner === undefined) continue; // the later change was a deletion
+    else winner = a === undefined ? b : b === undefined ? a : tieBreak(key, a, b);
 
-    if (key.startsWith("recurring:")) {
+    if (winner !== undefined && key.startsWith("recurring:")) {
       // Progress, not an edit: keep the furthest whichever version won, so an
       // occurrence one device already wrote isn't written again.
       const applied = [a, b]
@@ -223,12 +276,17 @@ export function mergeSnapshots(local: Snapshot, remote: Snapshot): Snapshot {
         .pop();
       if (applied) winner = { ...(winner as RecurringRule), lastApplied: applied };
     }
-    merged.set(key, winner);
+
+    if (bt > at) {
+      stamps[key] = bt;
+      changed = true;
+    }
+    if (canonical(winner) === canonical(a)) continue;
+    changed = true;
+    if (winner === undefined) merged.delete(key); // the later change was a deletion
+    else merged.set(key, winner);
   }
 
-  const stamps: Stamps = { ...local.stamps };
-  for (const [key, t] of Object.entries(remote.stamps)) {
-    stamps[key] = Math.max(t, stamps[key] ?? 0);
-  }
+  if (!changed) return null;
   return { data: reattachOrphans(fromRecords(merged, local.data.settings)), stamps };
 }

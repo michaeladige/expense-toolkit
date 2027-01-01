@@ -473,6 +473,24 @@ export const id: TranslationDict = {
     "fresh.clearConfirm": "Backup barusan di-download — cek dulu file-nya ada. Hapus {n} transaksi sebelum {date}, sekalian rapor lamanya?",
     "fresh.apply": "Mulai dari Nol",
 
+    // Cloud sync
+    "sync.title": "Sinkronisasi",
+    "sync.help": "Biar data sama di semua perangkat lu. Masuk pakai akun Google yang sama di tiap perangkat; data yang udah ada bakal digabung. Datanya juga disimpen di database Firebase aplikasi ini. Kalau gak masuk, data cuma ada di perangkat ini.",
+    "sync.helpOn": "Perubahan di sini, termasuk yang dihapus, bakal nyampe ke perangkat lain. Kalau keluar, data tetep ada di perangkat ini sama di cloud.",
+    "sync.signIn": "Masuk pakai Google",
+    "sync.signingIn": "Lagi masuk…",
+    "sync.signOut": "Keluar",
+    "sync.status.connecting": "Lagi nyambung…",
+    "sync.status.synced": "Udah sinkron",
+    "sync.status.offline": "Offline — disinkron pas online lagi",
+    "sync.status.error": "Gak sinkron",
+    "sync.error.denied": "Akun Google ini gak diizinin pakai database-nya. Keluar dulu, terus pakai akun yang ada di aturan Firestore lu.",
+    "sync.error.session": "Sesi lu udah habis. Masuk lagi biar lanjut sinkron.",
+    "sync.error.popup": "Browser ngeblokir jendela masuk. Izinin pop-up buat situs ini, terus coba lagi.",
+    "sync.error.network": "Gak bisa nyambung ke Google. Cek koneksi, terus coba lagi.",
+    "sync.error.unknown": "Ada yang salah. Data lu aman di perangkat ini; coba buka ulang aplikasinya.",
+    "sync.allDevices": "Sinkronisasi nyala, jadi ini berlaku di semua perangkat lu.",
+
     // Mobile nav / menu
     "menu.open": "Menu",
     "menu.jumpTo": "Lompat ke",
