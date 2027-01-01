@@ -1,18 +1,109 @@
-import type { Asset } from "../types";
-import { CURRENCIES } from "../lib/constants";
+import type { Asset, Category } from "../types";
+import { CURRENCIES, OTHER_INCOME_ID } from "../lib/constants";
+import { formatMoney } from "../lib/currency";
+import { fromISODate } from "../lib/dates";
+import { displayCategoryName } from "../lib/i18n/categoryName";
 import { useI18n } from "../lib/i18n/I18nContext";
-import { emptyDraft, type AssetDraft } from "./assetDraft";
+import { emptyDraft, splitDraft, type AssetDraft } from "./assetDraft";
 import styles from "./AssetEditor.module.css";
 
 interface Props {
   drafts: AssetDraft[];
   defaultCurrency: Asset["currency"];
+  incomeCategories: Category[];
+  /** "YYYY-MM-DD" the amounts are for; income parts are logged on it. */
+  date: string;
   onChange: (drafts: AssetDraft[]) => void;
 }
 
+/** Seed category most starting income belongs to, if it still exists. */
+const SALARY_ID = "inc-salary";
+
 /** Editable list of accounts, shared by the balance card and the fresh start. */
-export function AssetEditor({ drafts, defaultCurrency, onChange }: Props) {
-  const { t } = useI18n();
+export function AssetEditor({
+  drafts,
+  defaultCurrency,
+  incomeCategories,
+  date,
+  onChange,
+}: Props) {
+  const { t, lang, locale } = useI18n();
+  const defaultCategory = incomeCategories.some((c) => c.id === SALARY_ID)
+    ? SALARY_ID
+    : OTHER_INCOME_ID;
+  const day = date
+    ? fromISODate(date).toLocaleDateString(locale, { day: "numeric", month: "short" })
+    : "";
+
+  function incomePart(d: AssetDraft) {
+    if (!d.income) {
+      return (
+        <button
+          type="button"
+          className={`btn btn-ghost ${styles.incomeToggle}`}
+          onClick={() =>
+            patch(d.id, { income: { amount: "", categoryId: defaultCategory } })
+          }
+        >
+          {t("assets.addIncome")}
+        </button>
+      );
+    }
+    const income = d.income;
+    const split = splitDraft(d);
+    return (
+      <div className={styles.income}>
+        <label className={styles.incomeLabel} htmlFor={`income-${d.id}`}>
+          {t("assets.incomePart")}
+        </label>
+        <div className={styles.incomeFields}>
+          <input
+            id={`income-${d.id}`}
+            className="input"
+            type="number"
+            inputMode="decimal"
+            min="0"
+            step="any"
+            placeholder="0.00"
+            value={income.amount}
+            onChange={(e) => patch(d.id, { income: { ...income, amount: e.target.value } })}
+          />
+          <select
+            className="select"
+            aria-label={t("assets.incomeCategory")}
+            value={income.categoryId}
+            onChange={(e) =>
+              patch(d.id, { income: { ...income, categoryId: e.target.value } })
+            }
+          >
+            {incomeCategories.map((c) => (
+              <option key={c.id} value={c.id}>
+                {displayCategoryName(c, lang)}
+              </option>
+            ))}
+          </select>
+          <button
+            type="button"
+            className="btn btn-ghost btn-icon"
+            aria-label={t("assets.removeIncome")}
+            onClick={() => patch(d.id, { income: undefined })}
+          >
+            ✕
+          </button>
+        </div>
+        <p className={`muted ${styles.incomeHelp}`}>
+          {split
+            ? t("assets.incomePreview", {
+                rest: formatMoney(split.rest, d.currency),
+                income: formatMoney(split.income, d.currency),
+                date: day,
+              })
+            : t("assets.incomeHelp")}
+        </p>
+      </div>
+    );
+  }
+
   const patch = (id: string, data: Partial<AssetDraft>) =>
     onChange(drafts.map((d) => (d.id === id ? { ...d, ...data } : d)));
 
@@ -57,6 +148,7 @@ export function AssetEditor({ drafts, defaultCurrency, onChange }: Props) {
           >
             ✕
           </button>
+          {incomePart(d)}
         </div>
       ))}
       <button

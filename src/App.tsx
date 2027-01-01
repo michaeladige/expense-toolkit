@@ -59,6 +59,7 @@ import { DayTypeDetailsPanel } from "./components/DayTypeDetailsPanel";
 import { TrendChart } from "./components/TrendChart";
 import { MonthGrades } from "./components/MonthGrades";
 import { BudgetPanel } from "./components/BudgetPanel";
+import type { IncomeDraft } from "./components/assetDraft";
 import { AssetsPanel } from "./components/AssetsPanel";
 import { FreshStartSheet } from "./components/FreshStartSheet";
 import { RecurringPanel } from "./components/RecurringPanel";
@@ -539,8 +540,9 @@ export default function App() {
 
   const closeFreshStart = useCallback(() => setFreshStartOpen(false), []);
 
-  function handleFreshStart(next: BackupData, start: string) {
+  function handleFreshStart(next: BackupData, start: string, incomes: IncomeDraft[]) {
     store.restoreAll(next);
+    if (incomes.length > 0) store.importIncomes(incomes);
     setFreshStartOpen(false);
     setEditing(null);
     // Land on the month being started, even if it begins tomorrow.
@@ -680,7 +682,11 @@ export default function App() {
                 assets={store.assets}
                 balance={balance}
                 baseCurrency={settings.baseCurrency}
-                onSave={store.setAssets}
+                incomeCategories={store.incomeCategories}
+                onSave={(sheet, incomes) => {
+                  store.setAssets(sheet);
+                  if (incomes.length > 0) store.importIncomes(incomes);
+                }}
               />
             </CollapsibleCard>
             <CollapsibleCard

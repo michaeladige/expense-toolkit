@@ -1,46 +1,48 @@
 import { useState } from "react";
-import type { AssetSheet } from "../types";
+import type { AssetSheet, Category } from "../types";
 import type { Balance } from "../lib/assets";
 import { formatMoney } from "../lib/currency";
 import { fromISODate, todayISO } from "../lib/dates";
 import { useI18n } from "../lib/i18n/I18nContext";
 import { AssetEditor } from "./AssetEditor";
-import { fromDrafts, toDrafts, type AssetDraft } from "./assetDraft";
+import { fromDrafts, toDrafts, type AssetDraft, type DraftError, type IncomeDraft } from "./assetDraft";
 import styles from "./AssetsPanel.module.css";
 
 interface Props {
   assets: AssetSheet;
   balance: Balance;
   baseCurrency: string;
-  onSave: (sheet: AssetSheet) => void;
+  incomeCategories: Category[];
+  /** `incomes` are already taken off the sheet's amounts; log them too. */
+  onSave: (sheet: AssetSheet, incomes: IncomeDraft[]) => void;
 }
 
-export function AssetsPanel({ assets, balance, baseCurrency, onSave }: Props) {
+export function AssetsPanel({ assets, balance, baseCurrency, incomeCategories, onSave }: Props) {
   const { t, locale } = useI18n();
   // Non-null while editing.
   const [drafts, setDrafts] = useState<AssetDraft[] | null>(null);
   const [asOf, setAsOf] = useState("");
-  const [invalid, setInvalid] = useState(false);
+  const [error, setError] = useState<DraftError | null>(null);
 
   function edit() {
     setDrafts(toDrafts(assets.items, baseCurrency));
     setAsOf(assets.asOf || todayISO());
-    setInvalid(false);
+    setError(null);
   }
 
   function changeDrafts(next: AssetDraft[]) {
     setDrafts(next);
-    setInvalid(false);
+    setError(null);
   }
 
   function save(e: React.FormEvent) {
     e.preventDefault();
-    const items = drafts && fromDrafts(drafts, t("assets.unnamed"));
-    if (!items) {
-      setInvalid(true);
+    const result = fromDrafts(drafts ?? [], t("assets.unnamed"), asOf);
+    if ("error" in result) {
+      setError(result.error);
       return;
     }
-    onSave({ asOf, items });
+    onSave({ asOf, items: result.items }, result.incomes);
     setDrafts(null);
   }
 
@@ -63,9 +65,19 @@ export function AssetsPanel({ assets, balance, baseCurrency, onSave }: Props) {
               onChange={(e) => setAsOf(e.target.value)}
             />
           </div>
-          <AssetEditor drafts={drafts} defaultCurrency={baseCurrency} onChange={changeDrafts} />
+          <AssetEditor
+            drafts={drafts}
+            defaultCurrency={baseCurrency}
+            incomeCategories={incomeCategories}
+            date={asOf}
+            onChange={changeDrafts}
+          />
           <p className={`muted ${styles.hint}`}>{t("assets.hint")}</p>
-          {invalid && <p className={styles.error} role="alert">{t("assets.invalid")}</p>}
+          {error && (
+            <p className={styles.error} role="alert">
+              {t(`assets.error.${error}`)}
+            </p>
+          )}
           <div className={styles.actions}>
             <button type="submit" className="btn btn-primary">
               {t("assets.save")}

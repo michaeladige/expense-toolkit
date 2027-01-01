@@ -9,6 +9,36 @@
   gap: 0.4rem;
   align-items: center;
 }
+.incomeToggle {
+  grid-column: 1 / -1;
+  justify-self: start;
+  font-size: 0.8rem;
+  padding: 0.25rem 0.5rem;
+}
+.income {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  padding: 0.6rem 0.7rem;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+}
+.incomeLabel {
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+.incomeFields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+  gap: 0.4rem;
+  align-items: center;
+}
+.incomeHelp {
+  margin: 0;
+  font-size: 0.78rem;
+}
 .add {
   align-self: flex-start;
 }

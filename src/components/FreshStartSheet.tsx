@@ -7,15 +7,16 @@ import {
 } from "../lib/freshstart";
 import { useI18n } from "../lib/i18n/I18nContext";
 import { AssetEditor } from "./AssetEditor";
-import { fromDrafts, toDrafts, type AssetDraft } from "./assetDraft";
+import { fromDrafts, toDrafts, type AssetDraft, type DraftError, type IncomeDraft } from "./assetDraft";
 import styles from "./FreshStartSheet.module.css";
 
 interface Props {
   data: BackupData;
   /** Signed in to sync, so deleting reaches every device. */
   synced: boolean;
-  /** Receives the complete new state and the chosen first day. */
-  onApply: (next: BackupData, start: string) => void;
+  /** Receives the complete new state, the chosen first day, and income to log
+   *  on it (already taken off the assets). */
+  onApply: (next: BackupData, start: string, incomes: IncomeDraft[]) => void;
   onClose: () => void;
 }
 
@@ -25,7 +26,7 @@ export function FreshStartSheet({ data, synced, onApply, onClose }: Props) {
   const [start, setStart] = useState(() => defaultStartDate(new Date()));
   const [drafts, setDrafts] = useState(() => toDrafts(data.assets.items, base));
   const [history, setHistory] = useState<HistoryMode>("keep");
-  const [invalid, setInvalid] = useState(false);
+  const [error, setError] = useState<DraftError | null>(null);
 
   useEffect(() => {
     const prev = document.body.style.overflow;
@@ -44,14 +45,14 @@ export function FreshStartSheet({ data, synced, onApply, onClose }: Props) {
 
   function changeDrafts(next: AssetDraft[]) {
     setDrafts(next);
-    setInvalid(false);
+    setError(null);
   }
 
   function submit(e: React.FormEvent) {
     e.preventDefault();
-    const assets = fromDrafts(drafts, t("assets.unnamed"));
-    if (!assets) {
-      setInvalid(true);
+    const result = fromDrafts(drafts, t("assets.unnamed"), start);
+    if ("error" in result) {
+      setError(result.error);
       return;
     }
     if (history === "clear") {
@@ -61,7 +62,8 @@ export function FreshStartSheet({ data, synced, onApply, onClose }: Props) {
       const warning = synced ? `\n\n${t("sync.allDevices")}` : "";
       if (!window.confirm(question + warning)) return;
     }
-    onApply(applyFreshStart(data, { start, history, assets }), start);
+    const next = applyFreshStart(data, { start, history, assets: result.items });
+    onApply(next, start, result.incomes);
   }
 
   return (
@@ -104,7 +106,13 @@ export function FreshStartSheet({ data, synced, onApply, onClose }: Props) {
           <section className={styles.section}>
             <h3>{t("fresh.assets")}</h3>
             <p className="muted">{t("assets.hint")}</p>
-            <AssetEditor drafts={drafts} defaultCurrency={base} onChange={changeDrafts} />
+            <AssetEditor
+              drafts={drafts}
+              defaultCurrency={base}
+              incomeCategories={data.incomeCategories}
+              date={start}
+              onChange={changeDrafts}
+            />
           </section>
 
           <fieldset className={styles.section}>
@@ -127,7 +135,7 @@ export function FreshStartSheet({ data, synced, onApply, onClose }: Props) {
         </div>
 
         <footer className={styles.footer}>
-          {invalid && <p role="alert">{t("assets.invalid")}</p>}
+          {error && <p role="alert">{t(`assets.error.${error}`)}</p>}
           <button type="submit" className="btn btn-primary">
             {t("fresh.apply")}
           </button>
