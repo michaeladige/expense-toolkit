@@ -472,6 +472,24 @@ export const jv: TranslationDict = {
     "fresh.clearConfirm": "Backup lagi wae di-download — priksa dhisik file-ne ana. Busak {n} transaksi sadurunge {date}, sisan rapor lawase?",
     "fresh.apply": "Wiwit Maneh",
 
+    // Cloud sync
+    "sync.title": "Sinkronisasi",
+    "sync.help": "Ben data padha ing kabeh piranti. Mlebua nganggo akun Google sing padha ing saben piranti; data sing wis ana bakal digabung. Datane uga disimpen ing database Firebase aplikasi iki. Nek ora mlebu, data mung ana ing piranti iki.",
+    "sync.helpOn": "Owah-owahan ing kene, kalebu sing dibusak, bakal tekan piranti liyane. Nek metu, data tetep ana ing piranti iki lan ing cloud.",
+    "sync.signIn": "Mlebu nganggo Google",
+    "sync.signingIn": "Lagi mlebu…",
+    "sync.signOut": "Metu",
+    "sync.status.connecting": "Lagi nyambung…",
+    "sync.status.synced": "Wis sinkron",
+    "sync.status.offline": "Offline — disinkron nek wis online maneh",
+    "sync.status.error": "Ora sinkron",
+    "sync.error.denied": "Akun Google iki ora diidini nganggo database-e. Metua dhisik, banjur nganggo akun sing ana ing aturan Firestore-mu.",
+    "sync.error.session": "Sesimu wis entek. Mlebu maneh ben terus sinkron.",
+    "sync.error.popup": "Browser mblokir jendhela mlebu. Idinana pop-up kanggo situs iki, banjur coba maneh.",
+    "sync.error.network": "Ora bisa nyambung menyang Google. Priksa koneksi, banjur coba maneh.",
+    "sync.error.unknown": "Ana sing salah. Datamu aman ing piranti iki; coba bukak maneh aplikasine.",
+    "sync.allDevices": "Sinkronisasi urip, dadi iki kanggo kabeh pirantimu.",
+
     // Mobile nav / menu
     "menu.open": "Menu",
     "menu.jumpTo": "Lompat menyang",

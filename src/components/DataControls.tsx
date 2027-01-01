@@ -48,6 +48,8 @@ interface Props {
   incomeCategoryById: (id: string) => Category | undefined;
   onImportExpenses: (list: Omit<Expense, "id" | "createdAt">[]) => void;
   onImportIncomes: (list: Omit<Income, "id" | "createdAt">[]) => void;
+  /** Signed in to sync, so replacing or deleting data reaches every device. */
+  synced: boolean;
   onFreshStart: () => void;
   onClearAll: () => void;
   onRestoreAll: (data: BackupData) => void;
@@ -67,6 +69,7 @@ export function DataControls({
   incomeCategoryById,
   onImportExpenses,
   onImportIncomes,
+  synced,
   onFreshStart,
   onClearAll,
   onRestoreAll,
@@ -139,7 +142,7 @@ export function DataControls({
         setMessage(error ? t(`backup.error.${error}`) : t("backup.error.readFail"));
         return;
       }
-      if (window.confirm(t("data.restoreConfirm"))) {
+      if (confirmAll("data.restoreConfirm")) {
         onRestoreAll(data);
         setMessage(t("data.restored"));
       }
@@ -148,8 +151,12 @@ export function DataControls({
     e.target.value = "";
   }
 
+  function confirmAll(key: string): boolean {
+    return window.confirm(synced ? `${t(key)}\n\n${t("sync.allDevices")}` : t(key));
+  }
+
   function handleClear() {
-    if (window.confirm(t("data.clearConfirm"))) {
+    if (confirmAll("data.clearConfirm")) {
       onClearAll();
       setMessage(t("data.cleared"));
     }

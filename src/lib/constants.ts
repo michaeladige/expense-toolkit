@@ -10,6 +10,8 @@ export const STORAGE_KEYS = {
   recurring: "expense-toolkit:recurring",
   assets: "expense-toolkit:assets",
   settings: "expense-toolkit:settings",
+  syncStamps: "expense-toolkit:sync-stamps",
+  cloud: "expense-toolkit:cloud",
   rates: "expense-toolkit:rates",
   holidays: "expense-toolkit:holidays",
   holidayCountries: "expense-toolkit:holiday-countries",

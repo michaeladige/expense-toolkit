@@ -1,6 +1,6 @@
 import type { RecurringAnchor, RecurringFrequency, RecurringRule } from "../types";
 import type { TFn } from "./i18n/translate";
-import { fromISODate, getRange, shiftPeriod, toISODate } from "./dates";
+import { fromISODate, getRange, periodKey, shiftPeriod, toISODate } from "./dates";
 import { firstWorkingDay, lastWorkingDay, type WorkCalendar } from "./workdays";
 
 /**
@@ -93,6 +93,17 @@ function periodStart(frequency: RecurringFrequency, d: Date): Date {
   return getRange(frequency, d).start;
 }
 
+/**
+ * Id of the entry a rule writes for the period containing `date`. Derived, not
+ * random, so two devices that both materialize this month's rent produce one
+ * entry rather than two. Keyed by period because the date itself can differ
+ * between devices (see `resumeFrom`).
+ */
+export function occurrenceId(rule: RecurringRule, date: string): string {
+  const { frequency } = resolveSchedule(rule);
+  return `rec:${rule.id}:${periodKey(frequency, fromISODate(date))}`;
+}
+
 /** The period after the one containing `cursor`. */
 function nextPeriod(frequency: RecurringFrequency, cursor: Date): Date {
   return periodStart(frequency, shiftPeriod(frequency, cursor, 1));
@@ -143,10 +154,16 @@ function occurrenceFor(
  * period twice. Skipping the applied period entirely is immune to that. It also
  * means an edit to the day/anchor takes effect from the next period rather than
  * firing a second time in the current one.
+ *
+ * Never earlier than `startDate`'s own period: a fresh start moves that date
+ * past a possibly much older watermark, and `dueDates` scans a capped number of
+ * periods, so walking there from the watermark could stall the rule for good.
  */
 function resumeFrom(rule: RecurringRule, frequency: RecurringFrequency): Date {
-  if (!rule.lastApplied) return periodStart(frequency, fromISODate(rule.startDate));
-  return nextPeriod(frequency, periodStart(frequency, fromISODate(rule.lastApplied)));
+  const first = periodStart(frequency, fromISODate(rule.startDate));
+  if (!rule.lastApplied) return first;
+  const next = nextPeriod(frequency, fromISODate(rule.lastApplied));
+  return next > first ? next : first;
 }
 
 /**

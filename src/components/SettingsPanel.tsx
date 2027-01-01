@@ -11,6 +11,7 @@ import type {
 } from "../types";
 import type { BackupData } from "../lib/backup";
 import type { RateStatus } from "../hooks/useExchangeRates";
+import type { CloudSync } from "../hooks/useCloudSync";
 import type { CountryOption, HolidayStatus } from "../hooks/useHolidays";
 import { CURRENCIES, OTHER_EXPENSE_ID, OTHER_INCOME_ID } from "../lib/constants";
 import { permission, requestPermission, supported } from "../lib/notify";
@@ -18,6 +19,7 @@ import { appVersion } from "../lib/version";
 import { useI18n } from "../lib/i18n/I18nContext";
 import { AppearancePanel } from "./AppearancePanel";
 import { CategoryManager } from "./CategoryManager";
+import { SyncPanel } from "./SyncPanel";
 import { DataControls } from "./DataControls";
 import styles from "./SettingsPanel.module.css";
 
@@ -27,6 +29,7 @@ interface Props {
   rateStatus: RateStatus;
   fetchedAt: string | null;
   onRefreshRates: () => void;
+  sync: CloudSync;
   countries: CountryOption[];
   holidayRegions: string[];
   holidayStatus: HolidayStatus;
@@ -79,6 +82,7 @@ export function SettingsPanel({
   rateStatus,
   fetchedAt,
   onRefreshRates,
+  sync,
   countries,
   holidayRegions,
   holidayStatus,
@@ -177,6 +181,11 @@ export function SettingsPanel({
               {t("settings.refresh")}
             </button>
           </div>
+        </section>
+
+        <section className={styles.section}>
+          <h3 className={styles.subheading}>{t("sync.title")}</h3>
+          <SyncPanel sync={sync} />
         </section>
 
         <section className={styles.section}>
@@ -336,6 +345,7 @@ export function SettingsPanel({
             incomeCategoryById={incomeCategoryById}
             onImportExpenses={onImportExpenses}
             onImportIncomes={onImportIncomes}
+            synced={sync.status !== "off"}
             onFreshStart={onFreshStart}
             onClearAll={onClearAll}
             onRestoreAll={onRestoreAll}

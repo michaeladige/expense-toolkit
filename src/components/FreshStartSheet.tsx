@@ -12,12 +12,14 @@ import styles from "./FreshStartSheet.module.css";
 
 interface Props {
   data: BackupData;
+  /** Signed in to sync, so deleting reaches every device. */
+  synced: boolean;
   /** Receives the complete new state and the chosen first day. */
   onApply: (next: BackupData, start: string) => void;
   onClose: () => void;
 }
 
-export function FreshStartSheet({ data, onApply, onClose }: Props) {
+export function FreshStartSheet({ data, synced, onApply, onClose }: Props) {
   const { t } = useI18n();
   const base = data.settings.baseCurrency;
   const [start, setStart] = useState(() => defaultStartDate(new Date()));
@@ -55,7 +57,9 @@ export function FreshStartSheet({ data, onApply, onClose }: Props) {
     if (history === "clear") {
       // Backup first, so there's something to check before agreeing to delete.
       downloadBackup(data);
-      if (!window.confirm(t("fresh.clearConfirm", { n: removed, date: start }))) return;
+      const question = t("fresh.clearConfirm", { n: removed, date: start });
+      const warning = synced ? `\n\n${t("sync.allDevices")}` : "";
+      if (!window.confirm(question + warning)) return;
     }
     onApply(applyFreshStart(data, { start, history, assets }), start);
   }

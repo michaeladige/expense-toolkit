@@ -16,6 +16,7 @@ import type {
   Settings,
 } from "../types";
 import type { BackupData } from "../lib/backup";
+import type { RecordSet, Snapshot } from "../lib/sync";
 import {
   DEFAULT_ASSETS,
   DEFAULT_CATEGORIES,
@@ -25,7 +26,9 @@ import {
   OTHER_INCOME_ID,
   STORAGE_KEYS,
 } from "../lib/constants";
+import { occurrenceId } from "../lib/recurring";
 import { useLocalStorage } from "./useLocalStorage";
+import { useSyncStamps } from "./useSyncStamps";
 
 function uid(): string {
   return (
@@ -50,6 +53,13 @@ interface ExpenseStore {
   importExpenses: (list: Omit<Expense, "id" | "createdAt">[]) => void;
   clearAllData: () => void;
   restoreAll: (data: BackupData) => void;
+
+  /** Everything persisted, as one object. */
+  data: BackupData;
+  /** For cloud sync: the latest state with its change stamps. */
+  snapshot: () => Snapshot;
+  /** For cloud sync: fold in another device's records. */
+  merge: (remote: RecordSet) => void;
 
   addIncome: (data: Omit<Income, "id" | "createdAt">) => void;
   updateIncome: (id: string, data: Partial<Omit<Income, "id">>) => void;
@@ -99,42 +109,118 @@ function reassign<T extends { categoryId: string }>(
 const ExpenseContext = createContext<ExpenseStore | null>(null);
 
 export function ExpenseProvider({ children }: { children: ReactNode }) {
-  const [expenses, setExpenses] = useLocalStorage<Expense[]>(
+  const [expenses, setExpenses, getExpenses] = useLocalStorage<Expense[]>(
     STORAGE_KEYS.expenses,
     []
   );
-  const [categories, setCategories] = useLocalStorage<Category[]>(
+  const [categories, setCategories, getCategories] = useLocalStorage<Category[]>(
     STORAGE_KEYS.categories,
     DEFAULT_CATEGORIES
   );
-  const [incomes, setIncomes] = useLocalStorage<Income[]>(
+  const [incomes, setIncomes, getIncomes] = useLocalStorage<Income[]>(
     STORAGE_KEYS.income,
     []
   );
-  const [incomeCategories, setIncomeCategories] = useLocalStorage<Category[]>(
+  const [incomeCategories, setIncomeCategories, getIncomeCategories] = useLocalStorage<Category[]>(
     STORAGE_KEYS.incomeCategories,
     DEFAULT_INCOME_CATEGORIES
   );
-  const [budgets, setBudgets] = useLocalStorage<Budget[]>(
+  const [budgets, setBudgets, getBudgets] = useLocalStorage<Budget[]>(
     STORAGE_KEYS.budgets,
     []
   );
-  const [reports, setReports] = useLocalStorage<Report[]>(
+  const [reports, setReports, getReports] = useLocalStorage<Report[]>(
     STORAGE_KEYS.reports,
     []
   );
-  const [recurring, setRecurring] = useLocalStorage<RecurringRule[]>(
+  const [recurring, setRecurring, getRecurring] = useLocalStorage<RecurringRule[]>(
     STORAGE_KEYS.recurring,
     []
   );
-  const [assets, setAssets] = useLocalStorage<AssetSheet>(
+  const [assets, setAssets, getAssets] = useLocalStorage<AssetSheet>(
     STORAGE_KEYS.assets,
     DEFAULT_ASSETS
   );
-  const [settings, setSettings] = useLocalStorage<Settings>(
+  const [settings, setSettings, getSettings] = useLocalStorage<Settings>(
     STORAGE_KEYS.settings,
     DEFAULT_SETTINGS
   );
+
+  const data = useMemo<BackupData>(
+    () => ({
+      expenses,
+      categories,
+      incomes,
+      incomeCategories,
+      budgets,
+      reports,
+      recurring,
+      assets,
+      settings,
+    }),
+    [
+      expenses,
+      categories,
+      incomes,
+      incomeCategories,
+      budgets,
+      reports,
+      recurring,
+      assets,
+      settings,
+    ]
+  );
+  const getData = useCallback(
+    (): BackupData => ({
+      expenses: getExpenses(),
+      categories: getCategories(),
+      incomes: getIncomes(),
+      incomeCategories: getIncomeCategories(),
+      budgets: getBudgets(),
+      reports: getReports(),
+      recurring: getRecurring(),
+      assets: getAssets(),
+      settings: getSettings(),
+    }),
+    [
+      getExpenses,
+      getCategories,
+      getIncomes,
+      getIncomeCategories,
+      getBudgets,
+      getReports,
+      getRecurring,
+      getAssets,
+      getSettings,
+    ]
+  );
+
+  const restoreAll = useCallback(
+    (data: BackupData) => {
+      setExpenses(data.expenses);
+      setCategories(data.categories);
+      setIncomes(data.incomes);
+      setIncomeCategories(data.incomeCategories);
+      setBudgets(data.budgets);
+      setReports(data.reports);
+      setRecurring(data.recurring);
+      setAssets(data.assets);
+      setSettings(data.settings);
+    },
+    [
+      setExpenses,
+      setCategories,
+      setIncomes,
+      setIncomeCategories,
+      setBudgets,
+      setReports,
+      setRecurring,
+      setAssets,
+      setSettings,
+    ]
+  );
+
+  const { snapshot, merge } = useSyncStamps(data, getData, restoreAll);
 
   const addExpense = useCallback(
     (data: Omit<Expense, "id" | "createdAt">) => {
@@ -225,31 +311,6 @@ export function ExpenseProvider({ children }: { children: ReactNode }) {
     setIncomeCategories,
     setSettings,
   ]);
-
-  const restoreAll = useCallback(
-    (data: BackupData) => {
-      setExpenses(data.expenses);
-      setCategories(data.categories);
-      setIncomes(data.incomes);
-      setIncomeCategories(data.incomeCategories);
-      setBudgets(data.budgets);
-      setReports(data.reports);
-      setRecurring(data.recurring);
-      setAssets(data.assets);
-      setSettings(data.settings);
-    },
-    [
-      setExpenses,
-      setCategories,
-      setIncomes,
-      setIncomeCategories,
-      setBudgets,
-      setReports,
-      setRecurring,
-      setAssets,
-      setSettings,
-    ]
-  );
 
   const addCategory = useCallback(
     (data: Omit<Category, "id">) =>
@@ -356,7 +417,7 @@ export function ExpenseProvider({ children }: { children: ReactNode }) {
       if (dates.length === 0) return;
       const now = new Date().toISOString();
       const created = dates.map((date) => ({
-        id: uid(),
+        id: occurrenceId(rule, date),
         createdAt: now,
         amount: rule.amount,
         currency: rule.currency,
@@ -365,11 +426,13 @@ export function ExpenseProvider({ children }: { children: ReactNode }) {
         note: rule.note,
         recurringId: rule.id,
       }));
-      if (rule.kind === "income") {
-        setIncomes((prev) => [...created, ...prev]);
-      } else {
-        setExpenses((prev) => [...created, ...prev]);
-      }
+      // Ids are derived from rule and period, so a repeated pass adds nothing.
+      const addNew = (prev: Expense[]): Expense[] => {
+        const have = new Set(prev.map((e) => e.id));
+        return [...created.filter((e) => !have.has(e.id)), ...prev];
+      };
+      if (rule.kind === "income") setIncomes(addNew);
+      else setExpenses(addNew);
       // `dates` is oldest-first (see dueDates), so the last entry is the most
       // recent occurrence — advance the watermark to it in the same pass so a
       // dropped update can't leave an occurrence appliable twice.
@@ -427,6 +490,9 @@ export function ExpenseProvider({ children }: { children: ReactNode }) {
       importExpenses,
       clearAllData,
       restoreAll,
+      data,
+      snapshot,
+      merge,
       addIncome,
       updateIncome,
       deleteIncome,
@@ -466,6 +532,9 @@ export function ExpenseProvider({ children }: { children: ReactNode }) {
       importExpenses,
       clearAllData,
       restoreAll,
+      data,
+      snapshot,
+      merge,
       addIncome,
       updateIncome,
       deleteIncome,

@@ -472,6 +472,24 @@ export const en: TranslationDict = {
     "fresh.clearConfirm": "A backup was just downloaded — check that you have it. Delete {n} transaction(s) dated before {date}, along with older reports?",
     "fresh.apply": "Start fresh",
 
+    // Cloud sync
+    "sync.title": "Sync",
+    "sync.help": "Keep this app up to date on all your devices. Sign in with the same Google account on each one; what's already on them is combined. Your data is then also stored in this app's Firebase database. Without signing in, it stays on this device.",
+    "sync.helpOn": "Changes you make here, including deletions, reach your other devices. Signing out keeps your data on this device and in the cloud.",
+    "sync.signIn": "Sign in with Google",
+    "sync.signingIn": "Signing in…",
+    "sync.signOut": "Sign out",
+    "sync.status.connecting": "Connecting…",
+    "sync.status.synced": "Up to date",
+    "sync.status.offline": "Offline — changes sync when you reconnect",
+    "sync.status.error": "Not syncing",
+    "sync.error.denied": "This Google account isn't allowed to use the database. Sign out and use the account named in your Firestore rules.",
+    "sync.error.session": "Your sign-in has expired. Sign in again to keep syncing.",
+    "sync.error.popup": "The browser blocked the sign-in window. Allow pop-ups for this site and try again.",
+    "sync.error.network": "Couldn't reach Google. Check your connection and try again.",
+    "sync.error.unknown": "Something went wrong. Your data is safe on this device; try reopening the app.",
+    "sync.allDevices": "Sync is on, so this applies to all your devices.",
+
     // Mobile nav / menu
     "menu.open": "Menu",
     "menu.jumpTo": "Jump to",

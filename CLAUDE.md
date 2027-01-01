@@ -21,7 +21,7 @@ There is exactly one workspace/package (no monorepo tooling); all commands run f
 
 ## Architecture
 
-Client-only React + TypeScript + Vite app. All persistent state lives in `localStorage`; there is no backend. The two network dependencies are optional (live FX rates, public holidays) and degrade gracefully offline.
+Client-only React + TypeScript + Vite app. All persistent state lives in `localStorage`; there is no backend of our own. The network dependencies are optional (live FX rates, public holidays, cloud sync) and degrade gracefully offline.
 
 **State**: `src/store/ExpenseContext.tsx` is a single React Context (`ExpenseProvider` / `useExpenses()`) holding `expenses`, `categories`, `incomes`, `incomeCategories`, `budgets`, `reports`, `recurring`, `assets`, and `settings`. Each slice is backed independently by `src/store/useLocalStorage.ts`, so every mutator (`addExpense`, `updateCategory`, `setBudget`, etc.) writes straight through to `localStorage`. `App.tsx` is the sole consumer of `useExpenses()` and derives all view state (period totals, chart data, trend buckets, spending grade) via `useMemo`, then passes plain props down to presentational components in `src/components/`. Components do not call `useExpenses()` themselves.
 
@@ -64,11 +64,23 @@ Deleting a category doesn't cascade-delete its entries — it reassigns their `c
 - *No-spend days count as tracked for averages*: `priorMonthAverageInBase` (spending grade + month forecast) and the forecast's week baseline include periods whose only activity is a no-spend mark, as a 0.
 - The sheet's z-index sits above `.toast-stack` — on a phone the report toast would otherwise cover its action bar.
 
+**Cloud sync** (`src/lib/sync.ts`, `src/store/useSyncStamps.ts`, `src/lib/cloud.ts`, `src/hooks/useCloudSync.ts` + `SyncPanel`): optional, via the owner's Firebase project. `localStorage` stays the source of truth; Firestore holds one document per record. To test without touching the real project, run the Auth (9099) and Firestore (8080) emulators and `VITE_FIREBASE_EMULATOR=1 npm run dev` (signs in as `localStorage["emulator-email"]`, skipping the popup). Load-bearing:
+- *`firebase` is only ever imported dynamically*, so users who don't sign in never run it.
+- *Pull before the first push*, and only the listener updates `CloudState.seen`. A difference between `seen` and the local state is what gets uploaded, which is also how crossed writes repair themselves.
+- *Merging reads the latest state through `useLocalStorage`'s getter*, not rendered state; a stale copy would drop entries made in between.
+- *One tab syncs at a time* (Web Lock, taken over by the tab in use); others follow via `storage` events.
+- *Reports wait while sync is connecting or offline* (`awaitingSync`), since a snapshot would freeze totals missing other devices' entries.
+- *Stamps live beside the data* (`STORAGE_KEYS.syncStamps`, record key → last change). A stamp without a record is a tombstone, so never prune stamps whose record is gone.
+- *Stamps come from diffing state, not from mutators*, so new mutators, restore, clear and fresh start need nothing extra. A new persisted slice must be added to `toRecords`/`fromRecords`.
+- *Generated records (reports, recurring entries, `reportsSince`) are unstamped until the user edits them*, so an offline device re-creating one can't beat an edit or deletion made elsewhere. Likewise a rule's `lastApplied` isn't an edit; merging keeps the latest.
+- *Recurring entry ids are derived* (`occurrenceId`: rule + period), so two devices write the same entry. Entries from before this have random ids.
+- *Changes received from another tab aren't stamped* (`cameFromOtherTab`), or two tabs would overwrite each other's stamps endlessly.
+
 **Assets and fresh start** (`src/lib/assets.ts`, `src/lib/freshstart.ts` + `AssetsPanel` / `FreshStartSheet`): `assets` is one dated sheet of amounts; the balance is that sheet plus entries from `asOf` through today, computed live. Load-bearing:
 - *Amounts are as of the **start** of `asOf`*, so that day's entries count. Only the total moves — entries don't know which account paid.
 - *`applyFreshStart` is a pure `BackupData` → `BackupData` function*, applied through `restoreAll`. New persisted state must be added to `BackupData` or a restore/fresh start will miss it.
 - *It moves the `reportsSince` and `catchUpSkippedThrough` watermarks* to the day before the start; otherwise releasing the gap would generate a batch of hollow reports.
-- *`rebaseRule` drops a stale `lastApplied` as well as moving `startDate`* — `dueDates` scans a capped number of periods from the watermark, so a far-behind one would stall the rule.
+- *Rules only get their `startDate` moved.* `resumeFrom` never resumes before `startDate`'s period, because `dueDates` scans a capped number of periods and a far-behind `lastApplied` would otherwise stall the rule.
 - *`settings.freshStart` bounds the averages* (spending grade, forecast) via `baselineStart`, but only for months from the start on; older months still grade against their own history.
 
 **Holidays** (`src/hooks/useHolidays.ts`): resolves the working-day anchors above. Modeled on `useExchangeRates` (provider array, localStorage cache, status union) with three deliberate differences: `HolidayStatus` adds `off` for "no country configured", without which the gate below would wait forever on a fetch that never starts; there's **no age-based expiry** (published holidays don't drift like FX — validity is "does the cache cover this country and these years", additionally shape-checked via `isYearCalendar` so a cache from an older build is refetched rather than silently read as empty); and the returned `calendar` is **memoized**, because it feeds `useRecurring`'s effect deps and a fresh object per render would re-run a state-writing check every render. `knownYears` exists so callers can tell "no holidays" from "not loaded"; a rule dormant past the fetched window resolves against weekends and the UI marks it approximate.
@@ -79,7 +91,7 @@ Unlike `useExchangeRates`, providers are **routed by country, not raced**, becau
 
 **Notifications** (`src/lib/notify.ts`): delivery goes through `ServiceWorkerRegistration.showNotification`, because `new Notification()` **throws on Android Chrome**; the constructor is only a desktop fallback. On iOS the API exists only once the PWA is installed to the home screen, so callers must degrade rather than assume delivery — `notify()` returns a boolean and an in-app toast (`ReportToast`) is always shown regardless. Permission is requested from an explicit button in Settings, never on load (iOS requires a user gesture).
 
-There is no scheduled/push delivery and there cannot be one without a backend: browsers can't run a closed web app's code on a schedule, and a server couldn't build these reports anyway since the data is localStorage-only. If asked for "notify me exactly when the month ends", that's the constraint to explain — the README documents it.
+There is no scheduled/push delivery and there cannot be one without a backend: browsers can't run a closed web app's code on a schedule, and nothing server-side builds reports (cloud sync only stores records). If asked for "notify me exactly when the month ends", that's the constraint to explain — the README documents it.
 
 The spending grade (`App.tsx`) targets the "Overall" budget if one is set; otherwise it averages total spend of prior months (relative to the viewed month, not wall-clock today) that have at least one expense.
 

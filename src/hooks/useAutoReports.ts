@@ -33,6 +33,11 @@ interface Args {
    * that are about to be filled in.
    */
   missingDays: ReadonlySet<string>;
+  /**
+   * Other devices' latest entries haven't arrived yet (sync is connecting or
+   * offline), so a report now would freeze totals that lack them.
+   */
+  awaitingSync: boolean;
   categoryById: (id: string) => Category | undefined;
   incomeCategoryById: (id: string) => Category | undefined;
   addReports: (list: Report[]) => void;
@@ -81,6 +86,7 @@ export function useAutoReports({
   rates,
   rateStatus,
   missingDays,
+  awaitingSync,
   categoryById,
   incomeCategoryById,
   addReports,
@@ -92,6 +98,7 @@ export function useAutoReports({
     // Rates are still resolving. Snapshotting now would freeze totals computed
     // against an empty rate map into a report that never recomputes.
     if (rateStatus === "idle" || rateStatus === "loading") return;
+    if (awaitingSync) return;
 
     // First ever run: start the clock today rather than reporting on however
     // much history already exists.
@@ -143,6 +150,7 @@ export function useAutoReports({
     rates,
     rateStatus,
     missingDays,
+    awaitingSync,
     categoryById,
     incomeCategoryById,
     addReports,

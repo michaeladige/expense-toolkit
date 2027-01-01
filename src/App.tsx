@@ -5,6 +5,7 @@ import { useExchangeRates, type RateStatus } from "./hooks/useExchangeRates";
 import { useAutoReports } from "./hooks/useAutoReports";
 import { useRecurring } from "./hooks/useRecurring";
 import { useHolidays } from "./hooks/useHolidays";
+import { useCloudSync } from "./hooks/useCloudSync";
 import { useTheme } from "./hooks/useTheme";
 import {
   getRange,
@@ -163,6 +164,12 @@ export default function App() {
     store.updateSettings({ catchUpSkippedThrough: toISODate(yesterday) });
   }
 
+  const sync = useCloudSync({
+    data: store.data,
+    snapshot: store.snapshot,
+    merge: store.merge,
+  });
+
   const { fresh, dismissFresh } = useAutoReports({
     expenses: store.expenses,
     incomes: store.incomes,
@@ -171,6 +178,7 @@ export default function App() {
     rates,
     rateStatus: status,
     missingDays: missingSet,
+    awaitingSync: sync.status === "connecting" || sync.status === "offline",
     categoryById: store.categoryById,
     incomeCategoryById: store.incomeCategoryById,
     addReports: store.addReports,
@@ -758,6 +766,7 @@ export default function App() {
           rateStatus={status}
           fetchedAt={fetchedAt}
           onRefreshRates={refresh}
+          sync={sync}
           countries={holidays.countries}
           holidayRegions={holidays.regions}
           holidayStatus={holidays.status}
@@ -858,17 +867,8 @@ export default function App() {
 
       {freshStartOpen && (
         <FreshStartSheet
-          data={{
-            expenses: store.expenses,
-            categories: store.categories,
-            incomes: store.incomes,
-            incomeCategories: store.incomeCategories,
-            budgets: store.budgets,
-            reports: store.reports,
-            recurring: store.recurring,
-            assets: store.assets,
-            settings,
-          }}
+          data={store.data}
+          synced={sync.status !== "off"}
           onApply={handleFreshStart}
           onClose={closeFreshStart}
         />
