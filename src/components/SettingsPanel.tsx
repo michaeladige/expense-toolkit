@@ -12,6 +12,7 @@ import type {
 import type { BackupData } from "../lib/backup";
 import type { RateStatus } from "../hooks/useExchangeRates";
 import type { CloudSync } from "../hooks/useCloudSync";
+import type { PushStatus } from "../hooks/usePush";
 import type { CountryOption, HolidayStatus } from "../hooks/useHolidays";
 import { CURRENCIES, OTHER_EXPENSE_ID, OTHER_INCOME_ID } from "../lib/constants";
 import { permission, requestPermission, supported } from "../lib/notify";
@@ -30,6 +31,7 @@ interface Props {
   fetchedAt: string | null;
   onRefreshRates: () => void;
   sync: CloudSync;
+  push: PushStatus;
   countries: CountryOption[];
   holidayRegions: string[];
   holidayStatus: HolidayStatus;
@@ -83,6 +85,7 @@ export function SettingsPanel({
   fetchedAt,
   onRefreshRates,
   sync,
+  push,
   countries,
   holidayRegions,
   holidayStatus,
@@ -229,6 +232,11 @@ export function SettingsPanel({
               </button>
             )}
           </div>
+          {push !== "off" && (
+            <p role="status" style={{ fontSize: "0.8rem" }}>
+              {t(`push.status.${push}`)}
+            </p>
+          )}
           <p className="muted" style={{ fontSize: "0.8rem" }}>
             {t("settings.reportsHelp")}
             {!supported() && t("settings.reportsHelpIos")}

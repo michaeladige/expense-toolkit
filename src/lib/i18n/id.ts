@@ -491,6 +491,17 @@ export const id: TranslationDict = {
     "sync.error.unknown": "Ada yang salah. Data lu aman di perangkat ini; coba buka ulang aplikasinya.",
     "sync.allDevices": "Sinkronisasi nyala, jadi ini berlaku di semua perangkat lu.",
 
+    // Push notifications
+    "push.reminderTitle": "Hari ini belum nyatet",
+    "push.reminderBody": "Catet jajan hari ini selagi masih inget.",
+    "push.reportBody": "Buka app buat liat hasilnya.",
+    "push.testTitle": "Notif jalan 🎉",
+    "push.testBody": "Perangkat ini dapet notif walau app-nya ditutup.",
+    "push.status.needsSync": "Sekarang notif cuma muncul pas lu buka app. Masuk di bagian Sinkronisasi biar tetep dapet walau app ditutup, plus pengingat malem kalau hari itu belum nyatet.",
+    "push.status.pending": "Lagi nyiapin notif buat pas app ditutup…",
+    "push.status.on": "✓ Tetep dapet walau app ditutup: rapor mingguan sama bulanan, plus pengingat malem kalau hari itu belum nyatet.",
+    "push.status.failed": "Perangkat ini gak bisa disiapin buat notif pas app ditutup. Notif tetep muncul pas lu buka app.",
+
     // Mobile nav / menu
     "menu.open": "Menu",
     "menu.jumpTo": "Lompat ke",

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { CloudLink, CloudState, LinkStatus } from "../lib/cloud";
 import { STORAGE_KEYS } from "../lib/constants";
+import { receivesPush } from "../lib/notify";
 import type { RecordSet, Snapshot } from "../lib/sync";
 import { useLocalStorage } from "../store/useLocalStorage";
 
@@ -15,6 +16,7 @@ export interface CloudSync {
   error: SyncError | null;
   /** Signed-in account, or null. */
   email: string | null;
+  uid: string | null;
   busy: boolean;
   /** Fetch the sign-in code ahead of the tap: browsers only allow the popup
    *  right after a tap, and a slow download in between would get it blocked. */
@@ -186,11 +188,22 @@ export function useCloudSync({ data, snapshot, merge }: Args): CloudSync {
   }, [setCloud]);
 
   const signOut = useCallback(async () => {
-    setCloud(null);
     setSignInFailure(null);
+    setBusy(true);
+    try {
+      // While still signed in: afterwards the database refuses the change.
+      const current = getCloud();
+      if (current && receivesPush()) {
+        const { unregisterDevice } = await import("../lib/push");
+        await unregisterDevice(current.uid);
+      }
+    } finally {
+      setCloud(null);
+      setBusy(false);
+    }
     const { signOutOfGoogle } = await loadFirebase();
     await signOutOfGoogle();
-  }, [setCloud]);
+  }, [getCloud, setCloud]);
 
   const prepare = useCallback(() => {
     loadFirebase().catch(() => {}); // offline; signing in will say so
@@ -200,6 +213,7 @@ export function useCloudSync({ data, snapshot, merge }: Args): CloudSync {
     status: uid ? link.status : "off",
     error: signInFailure ?? (uid ? link.error : null),
     email: cloud?.email ?? null,
+    uid,
     busy,
     prepare,
     signIn,

@@ -16,7 +16,7 @@ import { connectFirestoreEmulator, getFirestore } from "firebase/firestore";
  * These values identify the project; they aren't secrets and ship in every
  * Firebase web app. What protects the data is the project's Firestore rules.
  */
-const app = initializeApp({
+export const app = initializeApp({
   apiKey: "AIzaSyCYe6LImRyDJyblisBfxmfpLgnwj6ZBbEU",
   authDomain: "expense-toolkit.firebaseapp.com",
   projectId: "expense-toolkit",

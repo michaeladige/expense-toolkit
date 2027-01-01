@@ -6,6 +6,8 @@ import { useAutoReports } from "./hooks/useAutoReports";
 import { useRecurring } from "./hooks/useRecurring";
 import { useHolidays } from "./hooks/useHolidays";
 import { useCloudSync } from "./hooks/useCloudSync";
+import { usePush } from "./hooks/usePush";
+import { permission } from "./lib/notify";
 import { useTheme } from "./hooks/useTheme";
 import {
   getRange,
@@ -168,6 +170,12 @@ export default function App() {
     data: store.data,
     snapshot: store.snapshot,
     merge: store.merge,
+  });
+
+  const push = usePush({
+    wanted: settings.notificationsEnabled === true && permission() === "granted",
+    uid: sync.uid,
+    syncStatus: sync.status,
   });
 
   const { fresh, dismissFresh } = useAutoReports({
@@ -767,6 +775,7 @@ export default function App() {
           fetchedAt={fetchedAt}
           onRefreshRates={refresh}
           sync={sync}
+          push={push}
           countries={holidays.countries}
           holidayRegions={holidays.regions}
           holidayStatus={holidays.status}

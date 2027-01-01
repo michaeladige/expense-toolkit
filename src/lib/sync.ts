@@ -83,7 +83,8 @@ export function toRecords(data: BackupData): Records {
   return out;
 }
 
-function fromRecords(records: Records, localSettings: Settings): BackupData {
+/** Inverse of `toRecords`. `localSettings` supplies the per-device settings. */
+export function fromRecords(records: Records, localSettings: Settings): BackupData {
   const pick = <T>(prefix: string): T[] =>
     [...records].filter(([k]) => k.startsWith(`${prefix}:`)).map(([, v]) => v as T);
 

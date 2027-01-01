@@ -490,6 +490,17 @@ export const jv: TranslationDict = {
     "sync.error.unknown": "Ana sing salah. Datamu aman ing piranti iki; coba bukak maneh aplikasine.",
     "sync.allDevices": "Sinkronisasi urip, dadi iki kanggo kabeh pirantimu.",
 
+    // Push notifications
+    "push.reminderTitle": "Dina iki durung nyathet",
+    "push.reminderBody": "Cathet jajan dina iki mumpung isih eling.",
+    "push.reportBody": "Bukak app kanggo ndeleng asile.",
+    "push.testTitle": "Notif mlaku 🎉",
+    "push.testBody": "Piranti iki oleh notif senajan app-e ditutup.",
+    "push.status.needsSync": "Saiki notif mung metu pas kowe mbukak app. Mlebua ing bagian Sinkronisasi ben tetep oleh senajan app ditutup, plus pangeling bengi nek dina kuwi durung nyathet.",
+    "push.status.pending": "Lagi nyiapake notif kanggo pas app ditutup…",
+    "push.status.on": "✓ Tetep oleh senajan app ditutup: rapor mingguan lan sasian, plus pangeling bengi nek dina kuwi durung nyathet.",
+    "push.status.failed": "Piranti iki ora bisa disiapake kanggo notif pas app ditutup. Notif tetep metu pas kowe mbukak app.",
+
     // Mobile nav / menu
     "menu.open": "Menu",
     "menu.jumpTo": "Lompat menyang",

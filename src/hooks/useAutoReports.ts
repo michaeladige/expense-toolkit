@@ -12,7 +12,7 @@ import { getRange, todayISO } from "../lib/dates";
 import { rangeHasMissingDay } from "../lib/catchup";
 import { formatMoney } from "../lib/currency";
 import { buildReport, pendingReportPeriods, previousNet } from "../lib/reports";
-import { notify } from "../lib/notify";
+import { notify, receivesPush } from "../lib/notify";
 import type { Language } from "../lib/i18n/types";
 import { translate } from "../lib/i18n/translate";
 import type { RateStatus } from "./useExchangeRates";
@@ -137,7 +137,9 @@ export function useAutoReports({
     addReports(generated);
     setFresh(generated);
 
-    if (settings.notificationsEnabled) {
+    // With push the server announces them, so this would be a second one; the
+    // toast still covers having the app open first.
+    if (settings.notificationsEnabled && !receivesPush()) {
       const { title, body } = summarize(generated, settings.language ?? "en");
       // A single tag so repeat announcements replace rather than stack.
       void notify(title, { body, tag: "expense-toolkit-reports" });
