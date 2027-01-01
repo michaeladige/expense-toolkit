@@ -1,0 +1,40 @@
+name: Send notifications
+
+on:
+  schedule:
+    # 20:41 in Taipei. Scheduled runs often start late, so this leaves some
+    # slack; the script waits until 21:00. Off the hour, when GitHub is busiest.
+    - cron: "41 12 * * *"
+  # Manual runs send a test notification to every registered device.
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: notify
+
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      # Dependencies' install scripts aren't needed, so they don't get to run.
+      - run: npm ci --ignore-scripts
+
+      - run: npm run build:notifier
+
+      - name: Send
+        # The only step that sees the access key.
+        env:
+          TZ: Asia/Taipei
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          NOTIFY_TEST: ${{ github.event_name == 'workflow_dispatch' }}
+        run: node dist-notifier/send.mjs

@@ -96,21 +96,37 @@ category names are recorded as they were at the time, so a past report doesn't
 change value when exchange rates move or you rename a category. Periods in which
 you recorded nothing are skipped.
 
-**Reports are produced when you next open the app, not at the moment the period
-ends.** This is a real limitation, not a temporary one:
+**Reports are written when you next open the app, not at the moment the period
+ends**, because browsers can't run a closed web app's code on a schedule. Nothing
+is ever skipped; it may just arrive late. An in-app message always announces new
+ones.
 
-- The app has no server of its own (sync only stores a copy), so no server
-  exists that *could* generate a report or send you one — it has no access to
-  your data by design.
-- Browsers give a web app no way to run code at a scheduled time while it's
-  closed.
+### With the app closed
 
-So if a month ends on Friday and you next open the app on Monday, the report is
-written on Monday. Nothing is ever skipped — it may just arrive late. Opting in
-to notifications (Settings → Reports) additionally fires a system notification
-when reports are generated; an in-app message is always shown regardless, so you
-still find out if notifications are off, blocked, or unsupported. On iOS,
-notifications require the app to be installed to the home screen first.
+Signed in to sync, and with notifications on (Settings → Reports), a device also
+gets these at 21:00 Taipei time without the app being open:
+
+- a note when a weekly or monthly report is ready (the evening after the period
+  ends, unless you've already opened the app and got it);
+- a reminder on days with nothing logged by hand.
+
+They never contain amounts. On iOS the app must be on the home screen; on a
+computer the browser generally has to be running.
+
+They're sent by `.github/workflows/notify.yml`, which runs daily and reads the
+synced data. GitHub may start it late, and pauses scheduled workflows in public
+repositories after 60 days without activity (re-enable it in the Actions tab). To
+set it up:
+
+1. In Google Cloud, create a service account in the Firebase project with only
+   the roles **Cloud Datastore Viewer** and **Firebase Cloud Messaging API
+   Admin**, and create a JSON key for it.
+2. Save the whole file as the repository secret `FIREBASE_SERVICE_ACCOUNT`
+   (Settings → Secrets and variables → Actions). Never commit it.
+3. Run the workflow by hand from the Actions tab to send a test notification.
+
+The time lives in the workflow (`cron`, `TZ`) and `SEND_HOUR` in
+`notifier/send.ts`.
 
 ## Sync between devices
 

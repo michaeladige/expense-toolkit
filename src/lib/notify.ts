@@ -9,6 +9,8 @@
  *    rather than assume a notification was seen.
  */
 
+import { STORAGE_KEYS } from "./constants";
+
 export type NotifyPermission = "default" | "granted" | "denied" | "unsupported";
 
 export function supported(): boolean {
@@ -29,6 +31,11 @@ export async function requestPermission(): Promise<NotifyPermission> {
   }
 }
 
+/** Whether this device gets notifications from the server (see `lib/push.ts`). */
+export function receivesPush(): boolean {
+  return localStorage.getItem(STORAGE_KEYS.pushDevice) !== null;
+}
+
 /** How long to wait for a service worker before giving up on it. */
 const SW_READY_TIMEOUT_MS = 2000;
 
@@ -40,7 +47,7 @@ const SW_READY_TIMEOUT_MS = 2000;
  * on the dev server (`devOptions.enabled: false`, no SW) or wherever
  * registration failed. Racing a timeout keeps that a fallback, not a deadlock.
  */
-async function activeRegistration(): Promise<ServiceWorkerRegistration | null> {
+export async function activeRegistration(): Promise<ServiceWorkerRegistration | null> {
   if (!("serviceWorker" in navigator)) return null;
   try {
     return await Promise.race([

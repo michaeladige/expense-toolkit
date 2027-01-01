@@ -490,6 +490,17 @@ export const en: TranslationDict = {
     "sync.error.unknown": "Something went wrong. Your data is safe on this device; try reopening the app.",
     "sync.allDevices": "Sync is on, so this applies to all your devices.",
 
+    // Push notifications
+    "push.reminderTitle": "Nothing logged today",
+    "push.reminderBody": "Add today's spending while you still remember it.",
+    "push.reportBody": "Open the app to see how it went.",
+    "push.testTitle": "Notifications work 🎉",
+    "push.testBody": "This device gets them even with the app closed.",
+    "push.status.needsSync": "Right now these only appear when you open the app. Sign in under Sync to get them with the app closed, plus an evening reminder on days you haven't logged anything.",
+    "push.status.pending": "Setting up notifications for when the app is closed…",
+    "push.status.on": "✓ Arrives with the app closed: weekly and monthly reports, and an evening reminder on days you haven't logged anything.",
+    "push.status.failed": "This device couldn't be set up for notifications with the app closed. They still appear when you open it.",
+
     // Mobile nav / menu
     "menu.open": "Menu",
     "menu.jumpTo": "Jump to",

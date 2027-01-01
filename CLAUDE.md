@@ -10,6 +10,7 @@ npm run dev        # Vite dev server at http://localhost:5173
 npm run build       # tsc -b (type-check) then vite build -> dist/
 npm run typecheck   # tsc -b --noEmit, no bundling
 npm run preview      # preview production build, served under /expense-toolkit/ (matches GitHub Pages)
+npm run build:notifier # bundle the scheduled push sender -> dist-notifier/
 npm run icons        # regenerate PWA/favicon PNGs from public/favicon.svg + scripts/icon-source-maskable.svg
 ```
 
@@ -91,7 +92,11 @@ Unlike `useExchangeRates`, providers are **routed by country, not raced**, becau
 
 **Notifications** (`src/lib/notify.ts`): delivery goes through `ServiceWorkerRegistration.showNotification`, because `new Notification()` **throws on Android Chrome**; the constructor is only a desktop fallback. On iOS the API exists only once the PWA is installed to the home screen, so callers must degrade rather than assume delivery — `notify()` returns a boolean and an in-app toast (`ReportToast`) is always shown regardless. Permission is requested from an explicit button in Settings, never on load (iOS requires a user gesture).
 
-There is no scheduled/push delivery and there cannot be one without a backend: browsers can't run a closed web app's code on a schedule, and nothing server-side builds reports (cloud sync only stores records). If asked for "notify me exactly when the month ends", that's the constraint to explain — the README documents it.
+**Push** (app closed): `.github/workflows/notify.yml` runs `notifier/send.ts` daily, which reads the synced records and sends through FCM to users/{uid}/devices, registered by `src/lib/push.ts` / `src/hooks/usePush.ts` and displayed by `public/push-sw.js`. Requires sync. `npm run build:notifier` bundles it. Load-bearing:
+- *`notifier/plan.ts` reuses the app's own conditions* (pending, non-empty, no missing days), so it never announces a report the app won't write. Reports themselves are still only written on open.
+- *The repo and its Actions logs are public*: the sender logs counts only, and messages carry no amounts.
+- *The service account is read-only on the database*, so dead device tokens are skipped, not cleaned up.
+- *Unregister before signing out* — afterwards the Firestore rules refuse the delete.
 
 The spending grade (`App.tsx`) targets the "Overall" budget if one is set; otherwise it averages total spend of prior months (relative to the viewed month, not wall-clock today) that have at least one expense.
 

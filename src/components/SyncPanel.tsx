@@ -25,7 +25,7 @@ export function SyncPanel({ sync }: { sync: CloudSync }) {
             <span className="muted">{email}</span>
           </span>
           {error === "session" && signInButton}
-          <button className="btn" onClick={() => void signOut()}>
+          <button className="btn" onClick={() => void signOut()} disabled={busy}>
             {t("sync.signOut")}
           </button>
         </div>

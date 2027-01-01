@@ -46,6 +46,9 @@ export default defineConfig(({ command }) => {
         // it. Everything else stays at the default app-shell precache.
         workbox: {
           globPatterns: ["**/*.{js,css,html,ico,png,svg,woff2}"],
+          // Push handlers; loaded by the service worker itself, not the page.
+          importScripts: ["push-sw.js"],
+          globIgnores: ["push-sw.js"],
         },
         manifest: {
           name: "Expense Toolkit",
