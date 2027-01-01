@@ -79,6 +79,7 @@ Deleting a category doesn't cascade-delete its entries — it reassigns their `c
 
 **Assets and fresh start** (`src/lib/assets.ts`, `src/lib/freshstart.ts` + `AssetsPanel` / `FreshStartSheet`): `assets` is one dated sheet of amounts; the balance is that sheet plus entries from `asOf` through today, computed live. Load-bearing:
 - *Amounts are as of the **start** of `asOf`*, so that day's entries count. Only the total moves — entries don't know which account paid.
+- *Income split off an account is subtracted from it* (`fromDrafts`) and logged on `asOf`; leaving it in would count it twice, since the balance adds that income. The split is a one-time action: nothing links the entry to the account afterwards.
 - *`applyFreshStart` is a pure `BackupData` → `BackupData` function*, applied through `restoreAll`. New persisted state must be added to `BackupData` or a restore/fresh start will miss it.
 - *It moves the `reportsSince` and `catchUpSkippedThrough` watermarks* to the day before the start; otherwise releasing the gap would generate a batch of hollow reports.
 - *Rules only get their `startDate` moved.* `resumeFrom` never resumes before `startDate`'s period, because `dueDates` scans a capped number of periods and a far-behind `lastApplied` would otherwise stall the rule.

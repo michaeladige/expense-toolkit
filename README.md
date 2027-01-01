@@ -54,7 +54,8 @@ expenses, income, categories, budgets, reports, and settings are stored in
   8 weeks / 12 months), with the current period highlighted.
 - **Assets & balance** — enter what you have (bank, cash, savings, or a negative
   amount for debt; any currency) as of a date, and the card shows today's
-  balance as you log income and expenses. Only the total moves: transactions
+  balance as you log income and expenses. Part of an amount (say, a salary that
+  just arrived) can be counted as income. Only the total moves: transactions
   aren't tied to a particular account.
 - **Start fresh** — for a new year or after a long break: pick a new first day,
   enter your current assets, and either keep older transactions (browsable, but
